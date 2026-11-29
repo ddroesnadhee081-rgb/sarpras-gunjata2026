@@ -1,0 +1,2848 @@
+<!DOCTYPE html>
+<html lang="id">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Sistem Inventaris Sekolah SDIT GUNUNG JATI</title>
+
+    <!-- Bootstrap 5 CSS -->
+    <link href="https://cdn.jsdelivr.net/npm/bootstrap@5.3.0/dist/css/bootstrap.min.css" rel="stylesheet">
+    <!-- FontAwesome 6 -->
+    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css">
+    <!-- Google Fonts: Poppins -->
+    <link href="https://fonts.googleapis.com/css2?family=Poppins:wght@300;400;500;600;700&display=swap" rel="stylesheet">
+    <!-- jsPDF & AutoTable untuk Laporan PDF -->
+    <script src="https://cdnjs.cloudflare.com/ajax/libs/jspdf/2.5.1/jspdf.umd.min.js"></script>
+    <script src="https://cdnjs.cloudflare.com/ajax/libs/jspdf-autotable/3.5.28/jspdf.plugin.autotable.min.js"></script>
+    <!-- JsBarcode untuk Barcode Dokumen -->
+    <script src="https://cdn.jsdelivr.net/npm/jsbarcode@3.11.5/dist/JsBarcode.all.min.js"></script>
+    <!-- Supabase JS SDK v2 -->
+    <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
+
+    <style>
+        /* Variabel Desain Platinum & Glassmorphism */
+        :root {
+            --primary-color: #1E293B;
+            --secondary-color: #334155;
+            --accent-color: #2563EB;
+            --accent-hover: #1D4ED8;
+            --bg-gradient: linear-gradient(135deg, #F1F5F9 0%, #CBD5E1 100%);
+            --glass-bg: rgba(255, 255, 255, 0.82);
+            --glass-border: rgba(255, 255, 255, 0.6);
+            --glass-shadow: 0 8px 32px 0 rgba(15, 23, 42, 0.08);
+        }
+
+        body {
+            font-family: 'Poppins', sans-serif;
+            background: var(--bg-gradient);
+            min-height: 100vh;
+            color: var(--primary-color);
+            overflow-x: hidden;
+            margin: 0;
+        }
+
+        /* Glassmorphism Panels */
+        .glass-panel {
+            background: var(--glass-bg);
+            backdrop-filter: blur(12px);
+            -webkit-backdrop-filter: blur(12px);
+            border: 1px solid var(--glass-border);
+            box-shadow: var(--glass-shadow);
+            border-radius: 16px;
+        }
+
+        /* Sidebar Navigation */
+        #sidebar {
+            width: 260px;
+            height: 100vh;
+            position: fixed;
+            top: 0;
+            left: 0;
+            background: var(--primary-color);
+            color: white;
+            transition: all 0.3s cubic-bezier(0.4, 0, 0.2, 1);
+            z-index: 1000;
+            overflow-y: auto;
+        }
+
+        #sidebar.active {
+            margin-left: -260px;
+        }
+
+        #sidebar .sidebar-header {
+            padding: 24px 20px;
+            background: var(--secondary-color);
+            text-align: center;
+            border-bottom: 1px solid rgba(255, 255, 255, 0.1);
+        }
+
+        #sidebar .sidebar-header img {
+            width: 72px;
+            height: 72px;
+            object-fit: cover;
+            border: 3px solid rgba(255, 255, 255, 0.25);
+            background: white;
+            padding: 4px;
+        }
+
+        #sidebar ul.components {
+            padding: 16px 0;
+        }
+
+        #sidebar ul li a {
+            padding: 13px 22px;
+            font-size: 0.95rem;
+            font-weight: 500;
+            display: flex;
+            align-items: center;
+            color: rgba(255, 255, 255, 0.8);
+            text-decoration: none;
+            transition: all 0.25s ease;
+            border-left: 4px solid transparent;
+        }
+
+        #sidebar ul li a:hover,
+        #sidebar ul li.active > a {
+            color: white;
+            background: rgba(37, 99, 235, 0.25);
+            border-left: 4px solid #60A5FA;
+        }
+
+        #sidebar ul li a i {
+            margin-right: 12px;
+            width: 22px;
+            text-align: center;
+            font-size: 1.05rem;
+        }
+
+        /* Main Content Area */
+        #content {
+            width: calc(100% - 260px);
+            min-height: 100vh;
+            transition: all 0.3s cubic-bezier(0.4, 0, 0.2, 1);
+            margin-left: 260px;
+            padding: 20px 24px;
+        }
+
+        #content.active {
+            width: 100%;
+            margin-left: 0;
+        }
+
+        /* Top Navbar */
+        .top-navbar {
+            background: var(--glass-bg);
+            backdrop-filter: blur(12px);
+            border: 1px solid var(--glass-border);
+            border-radius: 14px;
+            padding: 12px 20px;
+            margin-bottom: 24px;
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            box-shadow: 0 4px 12px rgba(0, 0, 0, 0.04);
+        }
+
+        #sidebarCollapse {
+            background: transparent;
+            border: none;
+            color: var(--primary-color);
+            font-size: 1.35rem;
+            cursor: pointer;
+            padding: 6px 10px;
+            border-radius: 8px;
+            transition: background 0.2s;
+        }
+
+        #sidebarCollapse:hover {
+            background: rgba(0, 0, 0, 0.05);
+        }
+
+        /* Overlay Mobile */
+        .overlay {
+            display: none;
+            position: fixed;
+            inset: 0;
+            background: rgba(15, 23, 42, 0.5);
+            backdrop-filter: blur(2px);
+            z-index: 998;
+            opacity: 0;
+            transition: opacity 0.3s ease;
+        }
+
+        .overlay.active {
+            display: block;
+            opacity: 1;
+        }
+
+        /* Dashboard Stat Cards */
+        .stat-card {
+            padding: 22px;
+            border-radius: 16px;
+            color: white;
+            display: flex;
+            align-items: center;
+            justify-content: space-between;
+            margin-bottom: 20px;
+            box-shadow: 0 10px 20px rgba(0, 0, 0, 0.08);
+            transition: transform 0.2s ease;
+        }
+
+        .stat-card:hover {
+            transform: translateY(-3px);
+        }
+
+        .stat-icon {
+            font-size: 2.6rem;
+            opacity: 0.85;
+        }
+
+        /* Tables */
+        .table-glass {
+            background: transparent;
+            margin-bottom: 0;
+        }
+
+        .table-glass thead th {
+            background-color: var(--primary-color);
+            color: white;
+            border: none;
+            font-weight: 500;
+            font-size: 0.88rem;
+            padding: 12px 14px;
+            white-space: nowrap;
+        }
+
+        .table-glass thead th:first-child {
+            border-top-left-radius: 10px;
+        }
+
+        .table-glass thead th:last-child {
+            border-top-right-radius: 10px;
+        }
+
+        .table-glass tbody tr {
+            background-color: rgba(255, 255, 255, 0.7);
+            transition: background-color 0.2s;
+            font-size: 0.9rem;
+        }
+
+        .table-glass tbody tr:hover {
+            background-color: rgba(255, 255, 255, 0.98);
+        }
+
+        /* Login Screen */
+        #login-screen {
+            position: fixed;
+            inset: 0;
+            background: linear-gradient(135deg, #0F172A 0%, #1E3A8A 100%);
+            display: flex;
+            justify-content: center;
+            align-items: center;
+            padding: 20px;
+            z-index: 2000;
+        }
+
+        .login-box {
+            background: rgba(255, 255, 255, 0.12);
+            backdrop-filter: blur(18px);
+            -webkit-backdrop-filter: blur(18px);
+            padding: 40px 32px;
+            border-radius: 24px;
+            border: 1px solid rgba(255, 255, 255, 0.25);
+            box-shadow: 0 25px 50px -12px rgba(0, 0, 0, 0.45);
+            width: 100%;
+            max-width: 420px;
+            text-align: center;
+            color: white;
+        }
+
+        /* Utilities & Animations */
+        .hidden {
+            display: none !important;
+        }
+
+        .fade-in {
+            animation: fadeIn 0.35s ease-out forwards;
+        }
+
+        @keyframes fadeIn {
+            from {
+                opacity: 0;
+                transform: translateY(8px);
+            }
+            to {
+                opacity: 1;
+                transform: translateY(0);
+            }
+        }
+
+        /* Responsive Mobile Adjustments */
+        @media (max-width: 768px) {
+            #sidebar {
+                margin-left: -260px;
+            }
+            #sidebar.active {
+                margin-left: 0;
+            }
+            #content {
+                width: 100%;
+                margin-left: 0;
+                padding: 15px;
+            }
+            #content.active {
+                width: 100%;
+                margin-left: 0;
+            }
+        }
+    </style>
+</head>
+<body>
+
+    <!-- Halaman Login -->
+    <div id="login-screen">
+        <div class="login-box fade-in">
+            <div class="mb-3">
+                <i class="fas fa-school fa-3x text-info"></i>
+            </div>
+            <h4 class="fw-bold mb-1">Sistem Inventaris Sekolah</h4>
+            <p class="text-white-50 small mb-4">SDIT GUNUNG JATI</p>
+            <form id="loginForm">
+                <div class="mb-3 text-start">
+                    <label class="form-label text-white small fw-medium">Username</label>
+                    <input type="text" class="form-control rounded-3" id="loginUsername" required value="admin" placeholder="Masukkan username">
+                </div>
+                <div class="mb-4 text-start">
+                    <label class="form-label text-white small fw-medium">Password</label>
+                    <input type="password" class="form-control rounded-3" id="loginPassword" required value="123" placeholder="Masukkan password">
+                </div>
+                <button type="submit" class="btn btn-primary w-100 py-2 fw-semibold rounded-3" style="background-color: var(--accent-color); border:none;">
+                    <i class="fas fa-sign-in-alt me-2"></i> Masuk ke Sistem
+                </button>
+                <div class="mt-3 p-2 rounded-3 text-start small" style="background: rgba(255,255,255,0.08);">
+                    <div class="text-white-50"><strong>Akun Demo Siap Pakai:</strong></div>
+                    <div class="text-white-50">Admin: <code>admin</code> / <code>123</code></div>
+                    <div class="text-white-50">Guru: <code>guru1</code> / <code>123</code></div>
+                </div>
+                <div id="loginError" class="alert alert-danger py-2 mt-3 small hidden">Username atau password salah!</div>
+            </form>
+        </div>
+    </div>
+
+    <!-- Aplikasi Utama -->
+    <div id="app-container" class="hidden">
+        <!-- Overlay Mobile -->
+        <div class="overlay"></div>
+
+        <!-- Sidebar -->
+        <nav id="sidebar">
+            <div class="sidebar-header">
+                <img src="https://placehold.co/80x80/ffffff/1e293b?text=SDIT" onerror="this.src='https://placehold.co/80x80/ffffff/1e293b?text=LOGO'" alt="Logo Sekolah" class="rounded-circle mb-2" id="schoolLogoSidebar">
+                <h6 class="fw-bold mb-0 mt-1" id="schoolNameSidebar">SDIT GUNUNG JATI</h6>
+                <span class="badge bg-primary mt-1" id="currentUserRole">ADMIN</span>
+            </div>
+
+            <ul class="list-unstyled components">
+                <li class="active" data-page="dashboard">
+                    <a href="#"><i class="fas fa-chart-pie"></i> Dashboard</a>
+                </li>
+                <li data-page="barang">
+                    <a href="#"><i class="fas fa-boxes-stacked"></i> Data Barang</a>
+                </li>
+                <li data-page="ruang">
+                    <a href="#"><i class="fas fa-door-open"></i> Data Ruang</a>
+                </li>
+                <li data-page="peminjaman">
+                    <a href="#"><i class="fas fa-exchange-alt"></i> Peminjaman & Kembali</a>
+                </li>
+                <li data-page="laporan">
+                    <a href="#"><i class="fas fa-file-pdf"></i> Laporan Inventaris</a>
+                </li>
+                <li data-page="admin">
+                    <a href="#"><i class="fas fa-users-cog"></i> Manajemen User</a>
+                </li>
+                <li data-page="pengaturan">
+                    <a href="#"><i class="fas fa-sliders"></i> Pengaturan</a>
+                </li>
+                <li class="mt-3 border-top border-secondary pt-2">
+                    <a href="#" id="btnLogout" class="text-danger"><i class="fas fa-sign-out-alt"></i> Keluar (Logout)</a>
+                </li>
+            </ul>
+        </nav>
+
+        <!-- Konten Halaman -->
+        <div id="content">
+            <!-- Navbar Atas -->
+            <div class="top-navbar">
+                <div class="d-flex align-items-center gap-2">
+                    <button type="button" id="sidebarCollapse" title="Toggle Menu">
+                        <i class="fas fa-bars"></i>
+                    </button>
+                    <span class="fw-semibold text-secondary d-none d-sm-inline">Sistem Manajemen Aset & Sarpras</span>
+                </div>
+                <div class="user-profile d-flex align-items-center gap-2">
+                    <span id="cloudStatusBadge" class="badge bg-secondary-subtle text-secondary border me-2 d-none d-md-inline-flex align-items-center gap-1" title="Status Penyimpanan Database">
+                        <i class="fas fa-hard-drive"></i> Mode Lokal
+                    </span>
+                    <div class="text-end">
+                        <div class="fw-bold small lh-1" id="topbarUsername">Admin User</div>
+                        <small class="text-muted" style="font-size: 0.72rem;">Online</small>
+                    </div>
+                    <img src="https://placehold.co/40x40/2563eb/ffffff?text=A" onerror="this.src='https://placehold.co/40x40/2563eb/ffffff?text=U'" class="rounded-circle border" style="width: 38px; height: 38px; object-fit: cover;" alt="Avatar" id="topbarAvatar">
+                </div>
+            </div>
+
+            <!-- Kontainer Dinamis -->
+            <div class="pages-container">
+                
+                <!-- 1. DASHBOARD -->
+                <div id="page-dashboard" class="page-content fade-in">
+                    <h4 class="fw-bold mb-4"><i class="fas fa-chart-line me-2 text-primary"></i> Dashboard Statistik</h4>
+                    <div class="row">
+                        <div class="col-md-4">
+                            <div class="stat-card" style="background: linear-gradient(135deg, #2563EB, #1D4ED8);">
+                                <div>
+                                    <h2 class="fw-bold mb-0" id="statTotalBarang">0</h2>
+                                    <span class="small opacity-75">Total Jenis Barang</span>
+                                </div>
+                                <i class="fas fa-boxes stat-icon"></i>
+                            </div>
+                        </div>
+                        <div class="col-md-4">
+                            <div class="stat-card" style="background: linear-gradient(135deg, #059669, #047857);">
+                                <div>
+                                    <h2 class="fw-bold mb-0" id="statPeminjaman">0</h2>
+                                    <span class="small opacity-75">Sedang Dipinjam</span>
+                                </div>
+                                <i class="fas fa-hand-holding-hand stat-icon"></i>
+                            </div>
+                        </div>
+                        <div class="col-md-4">
+                            <div class="stat-card" style="background: linear-gradient(135deg, #DC2626, #B91C1C);">
+                                <div>
+                                    <h2 class="fw-bold mb-0" id="statRusak">0</h2>
+                                    <span class="small opacity-75">Barang Kondisi Rusak</span>
+                                </div>
+                                <i class="fas fa-tools stat-icon"></i>
+                            </div>
+                        </div>
+                    </div>
+
+                    <div class="glass-panel p-4 mt-2">
+                        <h5 class="fw-bold mb-3"><i class="fas fa-clock-rotate-left me-2 text-secondary"></i> Aktivitas Sistem Terbaru</h5>
+                        <div class="table-responsive">
+                            <table class="table table-glass align-middle">
+                                <thead>
+                                    <tr>
+                                        <th style="width: 150px;">Tanggal</th>
+                                        <th>Aktivitas</th>
+                                        <th style="width: 140px;">Pengguna</th>
+                                    </tr>
+                                </thead>
+                                <tbody id="activityLogTable"></tbody>
+                            </table>
+                        </div>
+                    </div>
+                </div>
+
+                <!-- 2. DATA BARANG -->
+                <div id="page-barang" class="page-content hidden fade-in">
+                    <div class="d-flex flex-wrap justify-content-between align-items-center mb-3 gap-2">
+                        <h4 class="fw-bold mb-0"><i class="fas fa-boxes-stacked me-2 text-primary"></i> Data Inventaris Barang</h4>
+                        <div class="d-flex gap-2">
+                            <button class="btn btn-success btn-sm px-3 py-2 fw-semibold rounded-3" onclick="cetakDataBarangFiltered()">
+                                <i class="fas fa-print me-1"></i> Cetak PDF
+                            </button>
+                            <button class="btn btn-primary btn-sm px-3 py-2 fw-semibold rounded-3" onclick="showModal('modalBarang')">
+                                <i class="fas fa-plus me-1"></i> Tambah Barang
+                            </button>
+                        </div>
+                    </div>
+                    
+                    <!-- Filter Pencarian -->
+                    <div class="glass-panel p-3 mb-3">
+                        <div class="row g-2 align-items-end">
+                            <div class="col-lg-3 col-md-6">
+                                <label class="form-label small fw-semibold mb-1">Pencarian Cepat</label>
+                                <input type="text" class="form-control form-control-sm rounded-3" id="filterCariBarang" placeholder="Nama, ID, merk, bahan..." oninput="filterDanRenderBarang()">
+                            </div>
+                            <div class="col-lg-2 col-md-3 col-6">
+                                <label class="form-label small fw-semibold mb-1">Ruangan</label>
+                                <select class="form-select form-select-sm rounded-3" id="filterBarangRuang" onchange="filterDanRenderBarang()">
+                                    <option value="semua">Semua Ruang</option>
+                                </select>
+                            </div>
+                            <div class="col-lg-2 col-md-3 col-6">
+                                <label class="form-label small fw-semibold mb-1">Kategori</label>
+                                <select class="form-select form-select-sm rounded-3" id="filterBarangKategori" onchange="filterDanRenderBarang()">
+                                    <option value="semua">Semua Kategori</option>
+                                </select>
+                            </div>
+                            <div class="col-lg-2 col-md-3 col-6">
+                                <label class="form-label small fw-semibold mb-1">Kondisi</label>
+                                <select class="form-select form-select-sm rounded-3" id="filterBarangKondisi" onchange="filterDanRenderBarang()">
+                                    <option value="semua">Semua Kondisi</option>
+                                    <option value="Baik">Baik</option>
+                                    <option value="Rusak Ringan">Rusak Ringan</option>
+                                    <option value="Rusak Sedang">Rusak Sedang</option>
+                                </select>
+                            </div>
+                            <div class="col-lg-2 col-md-3 col-6">
+                                <label class="form-label small fw-semibold mb-1">Status</label>
+                                <select class="form-select form-select-sm rounded-3" id="filterBarangStatus" onchange="filterDanRenderBarang()">
+                                    <option value="semua">Semua Status</option>
+                                    <option value="Tersedia">Tersedia</option>
+                                    <option value="Dipinjam">Dipinjam</option>
+                                </select>
+                            </div>
+                            <div class="col-lg-1 col-md-12">
+                                <button class="btn btn-outline-secondary btn-sm w-100 rounded-3" onclick="resetFilterBarang()" title="Reset Filter">
+                                    <i class="fas fa-rotate-left"></i> Reset
+                                </button>
+                            </div>
+                        </div>
+                    </div>
+
+                    <div class="glass-panel p-4">
+                        <div class="d-flex justify-content-between align-items-center mb-2">
+                            <span class="text-muted small fw-medium" id="infoTotalBarangFiltered">Memuat data...</span>
+                        </div>
+                        <div class="table-responsive">
+                            <table class="table table-glass table-hover align-middle">
+                                <thead>
+                                    <tr>
+                                        <th>ID</th>
+                                        <th>Nama Barang</th>
+                                        <th>Merk</th>
+                                        <th>Kategori</th>
+                                        <th>Ruang</th>
+                                        <th>Jml</th>
+                                        <th>Harga Satuan</th>
+                                        <th>Kondisi</th>
+                                        <th>Status</th>
+                                        <th>Aksi</th>
+                                    </tr>
+                                </thead>
+                                <tbody id="tableDataBarang"></tbody>
+                            </table>
+                        </div>
+                    </div>
+                </div>
+
+                <!-- 3. DATA RUANG -->
+                <div id="page-ruang" class="page-content hidden fade-in">
+                    <div class="d-flex justify-content-between align-items-center mb-4">
+                        <h4 class="fw-bold mb-0"><i class="fas fa-door-open me-2 text-primary"></i> Data Ruang & Lokasi</h4>
+                        <button class="btn btn-primary btn-sm px-3 py-2 fw-semibold rounded-3" onclick="showModal('modalRuang')">
+                            <i class="fas fa-plus me-1"></i> Tambah Ruang
+                        </button>
+                    </div>
+                    
+                    <div class="glass-panel p-4">
+                        <div class="table-responsive">
+                            <table class="table table-glass table-hover align-middle">
+                                <thead>
+                                    <tr>
+                                        <th style="width: 180px;">Kode Lokasi</th>
+                                        <th>Nama Ruang</th>
+                                        <th style="width: 140px;">Aksi</th>
+                                    </tr>
+                                </thead>
+                                <tbody id="tableDataRuang"></tbody>
+                            </table>
+                        </div>
+                    </div>
+                </div>
+
+                <!-- 4. PEMINJAMAN & PENGEMBALIAN -->
+                <div id="page-peminjaman" class="page-content hidden fade-in">
+                    <div class="d-flex flex-wrap justify-content-between align-items-center mb-3 gap-2">
+                        <h4 class="fw-bold mb-0"><i class="fas fa-exchange-alt me-2 text-primary"></i> Peminjaman & Pengembalian</h4>
+                        <button class="btn btn-primary btn-sm px-3 py-2 fw-semibold rounded-3" onclick="bukaModalPinjamBarang()">
+                            <i class="fas fa-plus me-1"></i> Catat Peminjaman Baru
+                        </button>
+                    </div>
+
+                    <div class="row g-3 mb-3">
+                        <div class="col-md-4">
+                            <div class="glass-panel p-3 d-flex align-items-center justify-content-between">
+                                <div>
+                                    <span class="text-muted small fw-semibold">Sedang Dipinjam</span>
+                                    <h3 class="fw-bold mb-0 text-warning" id="statPinjamAktif">0</h3>
+                                </div>
+                                <i class="fas fa-hand-holding-hand fa-2x text-warning opacity-75"></i>
+                            </div>
+                        </div>
+                        <div class="col-md-4">
+                            <div class="glass-panel p-3 d-flex align-items-center justify-content-between">
+                                <div>
+                                    <span class="text-muted small fw-semibold">Sudah Dikembalikan</span>
+                                    <h3 class="fw-bold mb-0 text-success" id="statKembaliTotal">0</h3>
+                                </div>
+                                <i class="fas fa-check-circle fa-2x text-success opacity-75"></i>
+                            </div>
+                        </div>
+                        <div class="col-md-4">
+                            <div class="glass-panel p-3 d-flex align-items-center justify-content-between">
+                                <div>
+                                    <span class="text-muted small fw-semibold">Total Transaksi</span>
+                                    <h3 class="fw-bold mb-0 text-primary" id="statPinjamTotal">0</h3>
+                                </div>
+                                <i class="fas fa-list-check fa-2x text-primary opacity-75"></i>
+                            </div>
+                        </div>
+                    </div>
+
+                    <div class="glass-panel p-4">
+                        <ul class="nav nav-pills mb-3 gap-2" id="tabPeminjaman" role="tablist">
+                            <li class="nav-item" role="presentation">
+                                <button class="nav-link active fw-semibold rounded-3" id="tab-aktif-btn" data-bs-toggle="pill" data-bs-target="#tab-aktif-pane" type="button" role="tab">
+                                    <i class="fas fa-clock me-1"></i> Peminjaman Aktif
+                                </button>
+                            </li>
+                            <li class="nav-item" role="presentation">
+                                <button class="nav-link fw-semibold rounded-3" id="tab-riwayat-btn" data-bs-toggle="pill" data-bs-target="#tab-riwayat-pane" type="button" role="tab">
+                                    <i class="fas fa-history me-1"></i> Riwayat Pengembalian
+                                </button>
+                            </li>
+                        </ul>
+
+                        <div class="tab-content" id="tabPeminjamanContent">
+                            <div class="tab-pane fade show active" id="tab-aktif-pane" role="tabpanel">
+                                <div class="table-responsive">
+                                    <table class="table table-glass table-hover align-middle">
+                                        <thead>
+                                            <tr>
+                                                <th>ID Pinjam</th>
+                                                <th>Barang</th>
+                                                <th>Peminjam</th>
+                                                <th>Tgl Pinjam</th>
+                                                <th>Kondisi Awal</th>
+                                                <th>Status</th>
+                                                <th>Aksi</th>
+                                            </tr>
+                                        </thead>
+                                        <tbody id="tablePeminjamanAktif"></tbody>
+                                    </table>
+                                </div>
+                            </div>
+
+                            <div class="tab-pane fade" id="tab-riwayat-pane" role="tabpanel">
+                                <div class="table-responsive">
+                                    <table class="table table-glass table-hover align-middle">
+                                        <thead>
+                                            <tr>
+                                                <th>ID Transaksi</th>
+                                                <th>Barang</th>
+                                                <th>Peminjam</th>
+                                                <th>Tgl Pinjam</th>
+                                                <th>Tgl Kembali</th>
+                                                <th>Kondisi Akhir</th>
+                                                <th>Status</th>
+                                                <th>Aksi</th>
+                                            </tr>
+                                        </thead>
+                                        <tbody id="tableRiwayatPengembalian"></tbody>
+                                    </table>
+                                </div>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+
+                <!-- 5. LAPORAN INVENTARIS -->
+                <div id="page-laporan" class="page-content hidden fade-in">
+                    <h4 class="fw-bold mb-4"><i class="fas fa-file-pdf me-2 text-primary"></i> Cetak Laporan Inventaris</h4>
+                    <div class="row g-4">
+                        <div class="col-lg-7">
+                            <div class="glass-panel p-4">
+                                <div class="d-flex align-items-center mb-3">
+                                    <div class="p-3 rounded-3 bg-success bg-opacity-10 text-success me-3">
+                                        <i class="fas fa-file-invoice fa-2x"></i>
+                                    </div>
+                                    <div>
+                                        <h5 class="fw-bold mb-0">Kartu Inventaris Ruangan (KIR) & Rekap Aset</h5>
+                                        <small class="text-muted">Format PDF Landscape dengan Kop Surat resmi & tanda tangan pejabat</small>
+                                    </div>
+                                </div>
+                                <hr>
+                                <form id="formFilterLaporan" onsubmit="event.preventDefault(); prosesCetakLaporan();">
+                                    <div class="mb-3">
+                                        <label class="form-label fw-semibold small">Pilih Ruangan / Lokasi</label>
+                                        <select class="form-select rounded-3" id="filterRuangLaporan">
+                                            <option value="semua">Semua Ruangan (Seluruh Sekolah)</option>
+                                        </select>
+                                    </div>
+
+                                    <div class="mb-3">
+                                        <label class="form-label fw-semibold small">Cakupan Data Barang</label>
+                                        <select class="form-select rounded-3" id="filterCakupanData">
+                                            <option value="semua" selected>Seluruh Barang Sekolah (Semua Aset Inventaris)</option>
+                                            <option value="pengadaan">Hanya Barang yang Dibeli pada Periode Tersebut</option>
+                                        </select>
+                                    </div>
+
+                                    <div class="mb-3">
+                                        <label class="form-label fw-semibold small">Filter Periode Waktu</label>
+                                        <select class="form-select rounded-3" id="filterPeriodeTipe" onchange="toggleFilterPeriodeInputs()">
+                                            <option value="semua" selected>Semua Data (Rekap Keseluruhan)</option>
+                                            <option value="tahun">Laporan Per Tahun</option>
+                                            <option value="semester">Laporan Per Semester</option>
+                                            <option value="bulan">Laporan Per Bulan</option>
+                                        </select>
+                                    </div>
+
+                                    <!-- Filter Per Bulan -->
+                                    <div id="filterSectionBulan" class="row g-2 mb-3 hidden">
+                                        <div class="col-md-6">
+                                            <label class="form-label small">Bulan</label>
+                                            <select class="form-select rounded-3" id="filterBulan">
+                                                <option value="1">Januari</option>
+                                                <option value="2">Februari</option>
+                                                <option value="3">Maret</option>
+                                                <option value="4">April</option>
+                                                <option value="5">Mei</option>
+                                                <option value="6">Juni</option>
+                                                <option value="7">Juli</option>
+                                                <option value="8">Agustus</option>
+                                                <option value="9">September</option>
+                                                <option value="10">Oktober</option>
+                                                <option value="11">November</option>
+                                                <option value="12">Desember</option>
+                                            </select>
+                                        </div>
+                                        <div class="col-md-6">
+                                            <label class="form-label small">Tahun</label>
+                                            <input type="number" class="form-control rounded-3" id="filterTahunBulan" value="2026" min="2000" max="2099">
+                                        </div>
+                                    </div>
+
+                                    <!-- Filter Per Semester -->
+                                    <div id="filterSectionSemester" class="row g-2 mb-3 hidden">
+                                        <div class="col-md-6">
+                                            <label class="form-label small">Semester</label>
+                                            <select class="form-select rounded-3" id="filterSemester">
+                                                <option value="1">Semester 1 / Ganjil (Jul - Des)</option>
+                                                <option value="2">Semester 2 / Genap (Jan - Jun)</option>
+                                            </select>
+                                        </div>
+                                        <div class="col-md-6">
+                                            <label class="form-label small">Tahun</label>
+                                            <input type="number" class="form-control rounded-3" id="filterTahunSemester" value="2026" min="2000" max="2099">
+                                        </div>
+                                    </div>
+
+                                    <!-- Filter Per Tahun -->
+                                    <div id="filterSectionTahun" class="mb-3 hidden">
+                                        <label class="form-label small">Tahun</label>
+                                        <input type="number" class="form-control rounded-3" id="filterTahun" value="2026" min="2000" max="2099">
+                                    </div>
+
+                                    <button type="submit" class="btn btn-success w-100 py-2 fw-semibold rounded-3 mt-2">
+                                        <i class="fas fa-file-pdf me-2"></i> Unduh & Cetak Laporan PDF
+                                    </button>
+                                </form>
+                            </div>
+                        </div>
+
+                        <div class="col-lg-5">
+                            <div class="glass-panel p-4 text-center">
+                                <div class="p-3 rounded-circle bg-info bg-opacity-10 text-info d-inline-block mb-3">
+                                    <i class="fas fa-door-open fa-2x"></i>
+                                </div>
+                                <h5 class="fw-bold">Daftar Ruangan Sekolah</h5>
+                                <p class="text-muted small mb-3">Cetak rekapitulasi kode lokasi, nama ruangan, dan jumlah aset per ruangan.</p>
+                                <button class="btn btn-outline-primary rounded-3 px-4" onclick="cetakLaporanRuangPDF()">
+                                    <i class="fas fa-print me-1"></i> Cetak Daftar Ruang PDF
+                                </button>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+
+                <!-- 6. MENU ADMIN -->
+                <div id="page-admin" class="page-content hidden fade-in">
+                    <h4 class="fw-bold mb-4"><i class="fas fa-users-cog me-2 text-primary"></i> Manajemen Pengguna</h4>
+                    <div class="glass-panel p-4">
+                        <div class="table-responsive">
+                            <table class="table table-glass align-middle">
+                                <thead>
+                                    <tr>
+                                        <th>Username</th>
+                                        <th>Hak Akses (Role)</th>
+                                        <th>Status Akun</th>
+                                        <th>Keterangan</th>
+                                    </tr>
+                                </thead>
+                                <tbody id="tableDataUser"></tbody>
+                            </table>
+                        </div>
+                    </div>
+                </div>
+
+                <!-- 7. PENGATURAN -->
+                <div id="page-pengaturan" class="page-content hidden fade-in">
+                    <h4 class="fw-bold mb-4"><i class="fas fa-sliders me-2 text-primary"></i> Pengaturan Sistem</h4>
+
+                    <!-- Panel Koneksi Database Cloud Supabase -->
+                    <div class="glass-panel p-4 mb-4 border border-primary border-opacity-25">
+                        <div class="d-flex flex-wrap justify-content-between align-items-center mb-2 gap-2">
+                            <h5 class="fw-bold mb-0"><i class="fas fa-cloud me-2 text-primary"></i> Koneksi Database Cloud (Supabase)</h5>
+                            <span id="supabasePanelStatus" class="badge bg-secondary">Belum Terhubung (Mode Lokal)</span>
+                        </div>
+                        <p class="text-muted small mb-3">
+                            Masukkan <strong>Project URL</strong> dan <strong>Anon Public Key</strong> dari dashboard Supabase Anda (Menu <em>Project Settings &rarr; API</em>) agar setiap penambahan, perubahan, atau peminjaman data langsung tersimpan ke cloud.
+                        </p>
+                        <div class="row g-3">
+                            <div class="col-md-6">
+                                <label class="form-label small fw-semibold">Supabase Project URL <span class="text-danger">*</span></label>
+                                <input type="url" class="form-control rounded-3" id="inputSupabaseUrl" placeholder="https://xxxxxxxxxxxx.supabase.co">
+                            </div>
+                            <div class="col-md-6">
+                                <label class="form-label small fw-semibold">Supabase Anon Public Key <span class="text-danger">*</span></label>
+                                <input type="password" class="form-control rounded-3" id="inputSupabaseKey" placeholder="eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9...">
+                            </div>
+                        </div>
+                        <div class="d-flex flex-wrap gap-2 mt-3">
+                            <button type="button" class="btn btn-primary btn-sm px-3 py-2 fw-semibold rounded-3" onclick="simpanDanHubungkanSupabase()">
+                                <i class="fas fa-plug me-1"></i> Simpan & Hubungkan Supabase
+                            </button>
+                            <button type="button" class="btn btn-outline-success btn-sm px-3 py-2 fw-semibold rounded-3" onclick="migrasiLokalKeSupabase()">
+                                <i class="fas fa-cloud-arrow-up me-1"></i> Kirim Semua Data Lokal ke Supabase
+                            </button>
+                            <button type="button" class="btn btn-outline-danger btn-sm px-3 py-2 fw-semibold rounded-3" onclick="putuskanSupabase()">
+                                <i class="fas fa-link-slash me-1"></i> Putuskan Koneksi
+                            </button>
+                        </div>
+                    </div>
+                    
+                    <div class="glass-panel p-4 mb-4">
+                        <h5 class="fw-bold mb-3">Identitas Sekolah & Pejabat Penandatangan</h5>
+                        <form id="configForm">
+                            <div class="row g-3">
+                                <div class="col-md-6">
+                                    <label class="form-label small fw-semibold">Nama Sekolah</label>
+                                    <input type="text" class="form-control rounded-3" id="configSchoolName" value="SDIT GUNUNG JATI">
+                                </div>
+                                <div class="col-md-6">
+                                    <label class="form-label small fw-semibold">URL Logo Sekolah</label>
+                                    <div class="input-group">
+                                        <input type="url" class="form-control rounded-start-3" id="configSchoolLogo" placeholder="https://..." onchange="previewConfigLogo(this.value)">
+                                        <span class="input-group-text bg-white rounded-end-3">
+                                            <img src="" id="configLogoPreview" alt="Preview" style="height: 24px; max-width: 40px; display: none;">
+                                        </span>
+                                    </div>
+                                </div>
+                                <div class="col-md-4">
+                                    <label class="form-label small fw-semibold">Nama Kepala Sekolah</label>
+                                    <input type="text" class="form-control rounded-3" id="configKepsek">
+                                </div>
+                                <div class="col-md-4">
+                                    <label class="form-label small fw-semibold">NIP Kepala Sekolah</label>
+                                    <input type="text" class="form-control rounded-3" id="configNip">
+                                </div>
+                                <div class="col-md-4">
+                                    <label class="form-label small fw-semibold">Koordinator Sarpras</label>
+                                    <input type="text" class="form-control rounded-3" id="configSarpras">
+                                </div>
+                            </div>
+                            <button type="button" class="btn btn-primary mt-3 px-4 rounded-3 fw-semibold" onclick="saveConfig()">
+                                <i class="fas fa-save me-1"></i> Simpan Konfigurasi
+                            </button>
+                        </form>
+                    </div>
+
+                    <div class="glass-panel p-4 mb-4">
+                        <h5 class="fw-bold mb-1"><i class="fas fa-database me-2 text-primary"></i> Cadangkan & Pulihkan Data</h5>
+                        <p class="text-muted small mb-3">Simpan salinan database ke perangkat Anda dalam format JSON atau pulihkan dari cadangan sebelumnya.</p>
+                        <div class="row g-3">
+                            <div class="col-md-6">
+                                <div class="p-3 rounded-3 border bg-white bg-opacity-50 h-100 d-flex flex-column justify-content-between">
+                                    <div>
+                                        <h6 class="fw-bold text-primary mb-1"><i class="fas fa-download me-1"></i> Backup Database</h6>
+                                        <p class="text-muted small mb-3">Unduh seluruh data barang, ruang, peminjaman, dan pengaturan sekolah.</p>
+                                    </div>
+                                    <button type="button" class="btn btn-primary btn-sm py-2 fw-semibold rounded-3 w-100" onclick="backupDataSistem()">
+                                        <i class="fas fa-file-download me-1"></i> Unduh File Backup (.json)
+                                    </button>
+                                </div>
+                            </div>
+                            <div class="col-md-6">
+                                <div class="p-3 rounded-3 border bg-white bg-opacity-50 h-100 d-flex flex-column justify-content-between">
+                                    <div>
+                                        <h6 class="fw-bold text-success mb-1"><i class="fas fa-upload me-1"></i> Restore Database</h6>
+                                        <p class="text-muted small mb-3">Unggah file backup (.json) untuk mengembalikan kondisi data.</p>
+                                    </div>
+                                    <div>
+                                        <input type="file" id="inputRestoreFile" accept=".json" class="d-none" onchange="prosesRestoreFile(event)">
+                                        <button type="button" class="btn btn-outline-success btn-sm py-2 fw-semibold rounded-3 w-100" onclick="document.getElementById('inputRestoreFile').click()">
+                                            <i class="fas fa-file-upload me-1"></i> Pilih File & Pulihkan
+                                        </button>
+                                    </div>
+                                </div>
+                            </div>
+                        </div>
+                    </div>
+
+                    <div class="glass-panel p-4 border border-danger border-opacity-50">
+                        <h5 class="text-danger fw-bold mb-1"><i class="fas fa-triangle-exclamation me-2"></i> Zona Bahaya</h5>
+                        <p class="text-muted small mb-3">Tindakan penghapusan massal tidak dapat dibatalkan setelah diproses.</p>
+                        <div class="p-3 rounded-3 d-flex flex-wrap align-items-center justify-content-between gap-3 bg-danger bg-opacity-10">
+                            <div>
+                                <h6 class="text-danger fw-bold mb-0">Kosongkan Seluruh Data Barang</h6>
+                                <small class="text-muted">Menghapus semua daftar barang inventaris dari penyimpanan.</small>
+                            </div>
+                            <button type="button" class="btn btn-danger btn-sm px-3 py-2 fw-semibold rounded-3" onclick="konfirmasiHapusSemuaBarang()">
+                                <i class="fas fa-trash-alt me-1"></i> Hapus Semua Barang
+                            </button>
+                        </div>
+                    </div>
+                </div>
+
+            </div>
+        </div>
+    </div>
+
+    <!-- ================= MODALS ================= -->
+
+    <!-- Modal Alert Custom -->
+    <div class="modal fade" id="modalAlert" tabindex="-1" style="z-index: 2060;">
+        <div class="modal-dialog modal-sm modal-dialog-centered">
+            <div class="modal-content glass-panel text-center p-3">
+                <div class="modal-body">
+                    <i class="fas fa-circle-info fa-3x text-primary mb-3"></i>
+                    <p id="alertMessage" class="fw-medium mb-3">Pesan informasi</p>
+                    <button type="button" class="btn btn-primary w-100 rounded-3" data-bs-dismiss="modal">OK</button>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <!-- Modal Confirm Custom -->
+    <div class="modal fade" id="modalConfirm" tabindex="-1" style="z-index: 2060;">
+        <div class="modal-dialog modal-sm modal-dialog-centered">
+            <div class="modal-content glass-panel text-center p-3">
+                <div class="modal-body">
+                    <i class="fas fa-circle-question fa-3x text-warning mb-3"></i>
+                    <p id="confirmMessage" class="fw-medium mb-3">Apakah Anda yakin?</p>
+                    <div class="d-flex justify-content-center gap-2">
+                        <button type="button" class="btn btn-secondary w-50 rounded-3" data-bs-dismiss="modal">Batal</button>
+                        <button type="button" class="btn btn-danger w-50 rounded-3" id="btnConfirmOk">Ya, Lanjutkan</button>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <!-- Modal Tambah/Edit Barang -->
+    <div class="modal fade" id="modalBarang" tabindex="-1">
+        <div class="modal-dialog modal-lg modal-dialog-centered">
+            <div class="modal-content glass-panel">
+                <div class="modal-header border-0">
+                    <h5 class="modal-title fw-bold" id="modalBarangTitle">Tambah Data Barang</h5>
+                    <button type="button" class="btn-close" data-bs-dismiss="modal"></button>
+                </div>
+                <div class="modal-body">
+                    <form id="formBarang">
+                        <input type="hidden" id="originalIdBarang">
+                        <div class="row g-3">
+                            <div class="col-md-6">
+                                <label class="form-label small fw-semibold">ID / Kode Barang <span class="text-danger">*</span></label>
+                                <input type="text" class="form-control rounded-3" id="inputIdBarang" required placeholder="Contoh: BRG-015">
+                            </div>
+                            <div class="col-md-6">
+                                <label class="form-label small fw-semibold">Nama Barang <span class="text-danger">*</span></label>
+                                <input type="text" class="form-control rounded-3" id="inputNamaBarang" required placeholder="Contoh: Proyektor Epson">
+                            </div>
+                            <div class="col-md-4">
+                                <label class="form-label small fw-semibold">Merk</label>
+                                <input type="text" class="form-control rounded-3" id="inputMerk" placeholder="Contoh: Epson">
+                            </div>
+                            <div class="col-md-4">
+                                <label class="form-label small fw-semibold">Ukuran</label>
+                                <input type="text" class="form-control rounded-3" id="inputUkuran" placeholder="Contoh: 30x25 cm">
+                            </div>
+                            <div class="col-md-4">
+                                <label class="form-label small fw-semibold">Bahan</label>
+                                <input type="text" class="form-control rounded-3" id="inputBahan" placeholder="Contoh: Plastik & Logam">
+                            </div>
+                            <div class="col-md-4">
+                                <label class="form-label small fw-semibold">Jumlah Unit</label>
+                                <input type="number" class="form-control rounded-3" id="inputJumlah" value="1" min="1">
+                            </div>
+                            <div class="col-md-4">
+                                <label class="form-label small fw-semibold">Harga Satuan (Rp)</label>
+                                <input type="number" class="form-control rounded-3" id="inputHarga" placeholder="Contoh: 4500000">
+                            </div>
+                            <div class="col-md-4">
+                                <label class="form-label small fw-semibold">Tanggal Pembelian</label>
+                                <input type="date" class="form-control rounded-3" id="inputTglBeli">
+                            </div>
+                            <div class="col-md-6">
+                                <label class="form-label small fw-semibold">Ruang Penempatan <span class="text-danger">*</span></label>
+                                <input type="text" class="form-control rounded-3" id="inputRuang" list="datalistRuang" placeholder="Pilih atau ketik ruang" oninput="onInputRuangChange(this.value)">
+                                <datalist id="datalistRuang"></datalist>
+                            </div>
+                            <div class="col-md-6">
+                                <label class="form-label small fw-semibold">Kode Lokasi</label>
+                                <input type="text" class="form-control rounded-3" id="inputKodeLokasi" placeholder="Contoh: R-001">
+                            </div>
+                            <div class="col-md-6">
+                                <label class="form-label small fw-semibold">Kategori</label>
+                                <select class="form-select rounded-3" id="inputKategori" onchange="handleKategoriChange()">
+                                    <option value="Furnitur">Furnitur</option>
+                                    <option value="Elektronik">Elektronik</option>
+                                    <option value="Alat Lab">Alat Lab</option>
+                                    <option value="ATK">ATK</option>
+                                    <option value="Pajangan">Pajangan</option>
+                                    <option value="Lainnya">Lainnya (Ketik Manual)</option>
+                                </select>
+                            </div>
+                            <div class="col-md-6 hidden" id="wrapperKategoriLainnya">
+                                <label class="form-label small fw-semibold">Kategori Baru</label>
+                                <input type="text" class="form-control rounded-3" id="inputKategoriLainnya" placeholder="Nama kategori...">
+                            </div>
+                            <div class="col-md-6">
+                                <label class="form-label small fw-semibold">Kondisi Fisik</label>
+                                <select class="form-select rounded-3" id="inputKondisi">
+                                    <option value="Baik">Baik</option>
+                                    <option value="Rusak Ringan">Rusak Ringan</option>
+                                    <option value="Rusak Sedang">Rusak Sedang</option>
+                                </select>
+                            </div>
+                            <div class="col-12">
+                                <label class="form-label small fw-semibold">Keterangan Tambahan</label>
+                                <textarea class="form-control rounded-3" id="inputKeterangan" rows="2" placeholder="Catatan kondisi atau kelengkapan..."></textarea>
+                            </div>
+                        </div>
+                    </form>
+                </div>
+                <div class="modal-footer border-0">
+                    <button type="button" class="btn btn-secondary rounded-3" data-bs-dismiss="modal">Batal</button>
+                    <button type="button" class="btn btn-primary rounded-3 px-4" onclick="simpanBarang()">Simpan Data</button>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <!-- Modal Tambah/Edit Ruang -->
+    <div class="modal fade" id="modalRuang" tabindex="-1">
+        <div class="modal-dialog modal-dialog-centered">
+            <div class="modal-content glass-panel">
+                <div class="modal-header border-0">
+                    <h5 class="modal-title fw-bold" id="modalRuangTitle">Tambah Data Ruang</h5>
+                    <button type="button" class="btn-close" data-bs-dismiss="modal"></button>
+                </div>
+                <div class="modal-body">
+                    <form id="formRuang">
+                        <input type="hidden" id="originalIdRuang">
+                        <div class="mb-3">
+                            <label class="form-label small fw-semibold">Kode Lokasi <span class="text-danger">*</span></label>
+                            <input type="text" class="form-control rounded-3" id="inputIdRuang" required placeholder="Contoh: R-004">
+                        </div>
+                        <div class="mb-3">
+                            <label class="form-label small fw-semibold">Nama Ruang <span class="text-danger">*</span></label>
+                            <input type="text" class="form-control rounded-3" id="inputNamaRuang" required placeholder="Contoh: Perpustakaan">
+                        </div>
+                    </form>
+                </div>
+                <div class="modal-footer border-0">
+                    <button type="button" class="btn btn-secondary rounded-3" data-bs-dismiss="modal">Batal</button>
+                    <button type="button" class="btn btn-primary rounded-3 px-4" onclick="simpanRuang()">Simpan</button>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <!-- Modal Catat Peminjaman Baru -->
+    <div class="modal fade" id="modalPinjamBarang" tabindex="-1">
+        <div class="modal-dialog modal-dialog-centered">
+            <div class="modal-content glass-panel">
+                <div class="modal-header border-0">
+                    <h5 class="modal-title fw-bold"><i class="fas fa-hand-holding-hand me-2 text-warning"></i> Catat Peminjaman</h5>
+                    <button type="button" class="btn-close" data-bs-dismiss="modal"></button>
+                </div>
+                <div class="modal-body">
+                    <form id="formPinjamBarang">
+                        <div class="mb-3">
+                            <label class="form-label small fw-semibold">Pilih Barang Tersedia <span class="text-danger">*</span></label>
+                            <select class="form-select rounded-3" id="inputPinjamBarangId" required></select>
+                        </div>
+                        <div class="mb-3">
+                            <label class="form-label small fw-semibold">Nama Peminjam <span class="text-danger">*</span></label>
+                            <input type="text" class="form-control rounded-3" id="inputPinjamNama" placeholder="Nama guru / staf / siswa" required>
+                        </div>
+                        <div class="row g-2 mb-3">
+                            <div class="col-6">
+                                <label class="form-label small fw-semibold">Tanggal Pinjam <span class="text-danger">*</span></label>
+                                <input type="date" class="form-control rounded-3" id="inputPinjamTgl" required>
+                            </div>
+                            <div class="col-6">
+                                <label class="form-label small fw-semibold">Estimasi Kembali</label>
+                                <input type="date" class="form-control rounded-3" id="inputPinjamEstimasi">
+                            </div>
+                        </div>
+                        <div class="mb-2">
+                            <label class="form-label small fw-semibold">Keperluan / Catatan</label>
+                            <textarea class="form-control rounded-3" id="inputPinjamCatatan" rows="2" placeholder="Keperluan peminjaman..."></textarea>
+                        </div>
+                    </form>
+                </div>
+                <div class="modal-footer border-0">
+                    <button type="button" class="btn btn-secondary rounded-3" data-bs-dismiss="modal">Batal</button>
+                    <button type="button" class="btn btn-primary rounded-3 px-4" onclick="prosesSimpanPinjam()">Simpan Peminjaman</button>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <!-- Modal Proses Pengembalian -->
+    <div class="modal fade" id="modalKembalikanBarang" tabindex="-1">
+        <div class="modal-dialog modal-dialog-centered">
+            <div class="modal-content glass-panel">
+                <div class="modal-header border-0">
+                    <h5 class="modal-title fw-bold"><i class="fas fa-undo-alt me-2 text-success"></i> Proses Pengembalian</h5>
+                    <button type="button" class="btn-close" data-bs-dismiss="modal"></button>
+                </div>
+                <div class="modal-body">
+                    <form id="formKembalikanBarang">
+                        <input type="hidden" id="kembaliTrxId">
+                        <input type="hidden" id="kembaliBarangId">
+
+                        <div class="p-3 rounded-3 bg-white bg-opacity-75 border mb-3 small">
+                            <div><strong>Barang:</strong> <span id="kembaliNamaBarang">-</span> (<span id="kembaliKodeBarang">-</span>)</div>
+                            <div><strong>Peminjam:</strong> <span id="kembaliNamaPeminjam">-</span></div>
+                            <div><strong>Tgl Pinjam:</strong> <span id="kembaliTglPinjam">-</span></div>
+                        </div>
+
+                        <div class="mb-3">
+                            <label class="form-label small fw-semibold">Tanggal Pengembalian <span class="text-danger">*</span></label>
+                            <input type="date" class="form-control rounded-3" id="kembaliTgl" required>
+                        </div>
+                        <div class="mb-3">
+                            <label class="form-label small fw-semibold">Kondisi Saat Dikembalikan <span class="text-danger">*</span></label>
+                            <select class="form-select rounded-3" id="kembaliKondisi" required>
+                                <option value="Baik">Baik (Normal)</option>
+                                <option value="Rusak Ringan">Rusak Ringan</option>
+                                <option value="Rusak Sedang">Rusak Sedang</option>
+                            </select>
+                        </div>
+                        <div class="mb-2">
+                            <label class="form-label small fw-semibold">Catatan Pengembalian</label>
+                            <textarea class="form-control rounded-3" id="kembaliCatatan" rows="2" placeholder="Catatan kondisi akhir (opsional)"></textarea>
+                        </div>
+                    </form>
+                </div>
+                <div class="modal-footer border-0">
+                    <button type="button" class="btn btn-secondary rounded-3" data-bs-dismiss="modal">Batal</button>
+                    <button type="button" class="btn btn-success rounded-3 px-4" onclick="prosesSimpanPengembalian()">Konfirmasi Kembali</button>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <!-- Canvas Tersembunyi untuk Barcode -->
+    <canvas id="barcodeCanvas" style="display:none;"></canvas>
+
+    <!-- Bootstrap JS -->
+    <script src="https://cdn.jsdelivr.net/npm/bootstrap@5.3.0/dist/js/bootstrap.bundle.min.js"></script>
+
+    <script>
+        // =====================================================================
+        // 1. DATABASE LOKAL & INTEGRASI CLOUD SUPABASE
+        // =====================================================================
+        const STORAGE_KEY = 'sdit_gunung_jati_inv_v2';
+        const SUPABASE_CFG_KEY = 'sdit_supabase_creds_v1';
+        let supabaseClient = null;
+
+        function initSupabaseFromStorage() {
+            try {
+                const raw = localStorage.getItem(SUPABASE_CFG_KEY);
+                if (!raw) {
+                    supabaseClient = null;
+                    updateCloudStatusUI(false);
+                    return false;
+                }
+                const creds = JSON.parse(raw);
+                if (creds && creds.url && creds.key && window.supabase) {
+                    supabaseClient = window.supabase.createClient(creds.url, creds.key);
+                    updateCloudStatusUI(true);
+                    return true;
+                }
+            } catch (e) {
+                console.error('Gagal menginisialisasi Supabase:', e);
+            }
+            supabaseClient = null;
+            updateCloudStatusUI(false);
+            return false;
+        }
+
+        function updateCloudStatusUI(isConnected) {
+            const topBadge = document.getElementById('cloudStatusBadge');
+            const panelBadge = document.getElementById('supabasePanelStatus');
+            if (topBadge) {
+                if (isConnected) {
+                    topBadge.className = 'badge bg-success-subtle text-success border border-success border-opacity-25 me-2 d-none d-md-inline-flex align-items-center gap-1';
+                    topBadge.innerHTML = '<i class="fas fa-cloud"></i> Supabase Cloud Aktif';
+                } else {
+                    topBadge.className = 'badge bg-secondary-subtle text-secondary border me-2 d-none d-md-inline-flex align-items-center gap-1';
+                    topBadge.innerHTML = '<i class="fas fa-hard-drive"></i> Mode Lokal';
+                }
+            }
+            if (panelBadge) {
+                if (isConnected) {
+                    panelBadge.className = 'badge bg-success';
+                    panelBadge.textContent = 'Terhubung ke Supabase Cloud';
+                } else {
+                    panelBadge.className = 'badge bg-secondary';
+                    panelBadge.textContent = 'Belum Terhubung (Mode Lokal)';
+                }
+            }
+        }
+
+        const defaultDatabase = {
+            config: {
+                sekolah: "SDIT GUNUNG JATI",
+                kepsek: "Dr. Budi Santoso, M.Pd",
+                nip: "19700101 199512 1 001",
+                sarpras: "Ahmad Yani, S.Pd",
+                logoUrl: "https://placehold.co/80x80/ffffff/1e293b?text=SDIT"
+            },
+            users: [
+                { id: "U01", username: "admin", password: "123", role: "admin", status: "Aktif" },
+                { id: "U02", username: "guru1", password: "123", role: "guru", status: "Aktif" }
+            ],
+            ruang: [
+                { id: "C10", nama: "Kantor Guru Bawah" },
+                { id: "R-001", nama: "Ruang Guru Utama" },
+                { id: "R-002", nama: "Laboratorium Komputer" },
+                { id: "R-003", nama: "Gudang Sarpras" }
+            ],
+            barang: [
+                { id: "BRG-001", nama: "Meja Guru", merk: "Olympic", ukuran: "120x60x75 cm", bahan: "Kayu Mahoni", jumlah: "12", harga: 750000, tglBeli: "2024-01-10", ruang: "Kantor Guru Bawah", kodeLokasi: "C10", kategori: "Furnitur", kondisi: "Baik", keterangan: "Kondisi terawat", status: "Tersedia", tgl: "11-Okt-2026" },
+                { id: "BRG-002", nama: "Kursi Lipat", merk: "Chitose", ukuran: "Standar", bahan: "Besi & Busa", jumlah: "15", harga: 250000, tglBeli: "2024-01-10", ruang: "Kantor Guru Bawah", kodeLokasi: "C10", kategori: "Furnitur", kondisi: "Baik", keterangan: "Rangka kokoh", status: "Tersedia", tgl: "11-Okt-2026" },
+                { id: "BRG-003", nama: "Papan Tulis Whiteboard", merk: "Sakura", ukuran: "240x120 cm", bahan: "Formika", jumlah: "2", harga: 650000, tglBeli: "2024-03-01", ruang: "Ruang Guru Utama", kodeLokasi: "R-001", kategori: "Furnitur", kondisi: "Baik", keterangan: "Whiteboard gantung", status: "Tersedia", tgl: "11-Okt-2026" },
+                { id: "BRG-004", nama: "AC Split 1 PK", merk: "Sharp", ukuran: "1 PK", bahan: "Plastik & Besi", jumlah: "1", harga: 3800000, tglBeli: "2025-01-10", ruang: "Kantor Guru Bawah", kodeLokasi: "C10", kategori: "Elektronik", kondisi: "Baik", keterangan: "Remote lengkap", status: "Tersedia", tgl: "11-Okt-2026" },
+                { id: "BRG-005", nama: "Proyektor LCD", merk: "Epson", ukuran: "Standar", bahan: "Plastik", jumlah: "2", harga: 5200000, tglBeli: "2025-02-15", ruang: "Laboratorium Komputer", kodeLokasi: "R-002", kategori: "Elektronik", kondisi: "Baik", keterangan: "Kabel HDMI & VGA", status: "Tersedia", tgl: "11-Okt-2026" },
+                { id: "BRG-006", nama: "Lemari Arsip Besi", merk: "Lion", ukuran: "90x45x185 cm", bahan: "Plat Besi", jumlah: "1", harga: 2200000, tglBeli: "2024-08-10", ruang: "Kantor Guru Bawah", kodeLokasi: "C10", kategori: "Furnitur", kondisi: "Rusak Ringan", keterangan: "Kunci pintu agak seret", status: "Tersedia", tgl: "11-Okt-2026" }
+            ],
+            peminjaman: [],
+            log: [
+                { tgl: "11-Okt-2026", aktivitas: "Inisialisasi basis data inventaris sekolah", user: "system" }
+            ]
+        };
+
+        if (!localStorage.getItem(STORAGE_KEY)) {
+            localStorage.setItem(STORAGE_KEY, JSON.stringify(defaultDatabase));
+        }
+        initSupabaseFromStorage();
+
+        function getDB() {
+            return JSON.parse(localStorage.getItem(STORAGE_KEY));
+        }
+
+        function saveDB(data) {
+            localStorage.setItem(STORAGE_KEY, JSON.stringify(data));
+        }
+
+        function formatTanggalIndo(dateObj = new Date()) {
+            return dateObj.toLocaleDateString('id-ID', { day: '2-digit', month: 'short', year: 'numeric' }).replace(/ /g, '-');
+        }
+
+        async function writeSupabaseLog(aktivitas, user) {
+            if (!supabaseClient) return;
+            await supabaseClient.from('inv_log').insert([{
+                tgl: formatTanggalIndo(),
+                aktivitas,
+                user
+            }]);
+        }
+
+        async function apiRequest(action, payload = null) {
+            // JIKA SUPABASE TERHUBUNG, KIRIM DAN AMBIL DATA LANGSUNG DARI SUPABASE
+            if (supabaseClient) {
+                try {
+                    let res = { status: 'success', data: null, message: '' };
+                    switch (action) {
+                        case 'login': {
+                            const { data, error } = await supabaseClient
+                                .from('inv_users')
+                                .select('*')
+                                .eq('username', payload.username)
+                                .eq('password', payload.password)
+                                .maybeSingle();
+                            if (error) throw new Error(error.message);
+                            if (!data) throw new Error('Username atau password tidak sesuai di Supabase!');
+                            res.data = { username: data.username, role: data.role };
+                            break;
+                        }
+                        case 'getDashboard': {
+                            const [brgRes, logRes] = await Promise.all([
+                                supabaseClient.from('inv_barang').select('status, kondisi'),
+                                supabaseClient.from('inv_log').select('*').order('id', { ascending: false }).limit(8)
+                            ]);
+                            if (brgRes.error) throw new Error(brgRes.error.message);
+                            const list = brgRes.data || [];
+                            res.data = {
+                                totalBarang: list.length,
+                                dipinjam: list.filter(b => b.status === 'Dipinjam').length,
+                                rusak: list.filter(b => b.kondisi && b.kondisi.includes('Rusak')).length,
+                                logs: logRes.data || []
+                            };
+                            break;
+                        }
+                        case 'getBarang': {
+                            const { data, error } = await supabaseClient.from('inv_barang').select('*').order('id', { ascending: true });
+                            if (error) throw new Error(error.message);
+                            res.data = (data || []).map(b => ({
+                                id: b.id,
+                                nama: b.nama,
+                                merk: b.merk || '-',
+                                ukuran: b.ukuran || '-',
+                                bahan: b.bahan || '-',
+                                jumlah: b.jumlah || '1',
+                                harga: Number(b.harga) || 0,
+                                tglBeli: b.tgl_beli || '',
+                                ruang: b.ruang || '',
+                                kodeLokasi: b.kode_lokasi || '',
+                                kategori: b.kategori || '',
+                                kondisi: b.kondisi || 'Baik',
+                                keterangan: b.keterangan || '-',
+                                status: b.status || 'Tersedia',
+                                tgl: b.tgl || ''
+                            }));
+                            break;
+                        }
+                        case 'addBarang': {
+                            const today = formatTanggalIndo();
+                            const row = {
+                                id: payload.newId,
+                                nama: payload.nama,
+                                merk: payload.merk || '-',
+                                ukuran: payload.ukuran || '-',
+                                bahan: payload.bahan || '-',
+                                jumlah: String(payload.jumlah || '1'),
+                                harga: Number(payload.harga) || 0,
+                                tgl_beli: payload.tglBeli || '',
+                                ruang: payload.ruang,
+                                kode_lokasi: payload.kodeLokasi || '',
+                                kategori: payload.kategori,
+                                kondisi: payload.kondisi,
+                                keterangan: payload.keterangan || '-',
+                                status: 'Tersedia',
+                                tgl: today
+                            };
+                            const { error } = await supabaseClient.from('inv_barang').insert([row]);
+                            if (error) throw new Error(error.message);
+                            await writeSupabaseLog(`Menambah barang baru: ${row.nama} (${row.id})`, currentUser.username);
+                            res.message = 'Barang berhasil terkirim & tersimpan di Supabase!';
+                            break;
+                        }
+                        case 'editBarang': {
+                            const row = {
+                                id: payload.newId,
+                                nama: payload.nama,
+                                merk: payload.merk || '-',
+                                ukuran: payload.ukuran || '-',
+                                bahan: payload.bahan || '-',
+                                jumlah: String(payload.jumlah || '1'),
+                                harga: Number(payload.harga) || 0,
+                                tgl_beli: payload.tglBeli || '',
+                                ruang: payload.ruang,
+                                kode_lokasi: payload.kodeLokasi || '',
+                                kategori: payload.kategori,
+                                kondisi: payload.kondisi,
+                                keterangan: payload.keterangan || '-'
+                            };
+                            const { error } = await supabaseClient.from('inv_barang').update(row).eq('id', payload.originalId);
+                            if (error) throw new Error(error.message);
+                            await writeSupabaseLog(`Memperbarui barang: ${payload.nama}`, currentUser.username);
+                            res.message = 'Perubahan data berhasil disimpan ke Supabase!';
+                            break;
+                        }
+                        case 'deleteBarang': {
+                            const { error } = await supabaseClient.from('inv_barang').delete().eq('id', payload.id);
+                            if (error) throw new Error(error.message);
+                            await writeSupabaseLog(`Menghapus barang kode: ${payload.id}`, currentUser.username);
+                            res.message = 'Barang berhasil dihapus dari Supabase!';
+                            break;
+                        }
+                        case 'clearAllBarang': {
+                            const { error } = await supabaseClient.from('inv_barang').delete().neq('id', '');
+                            if (error) throw new Error(error.message);
+                            await writeSupabaseLog('Mengosongkan seluruh data barang di cloud', currentUser.username);
+                            res.message = 'Seluruh data barang berhasil dihapus dari Supabase.';
+                            break;
+                        }
+                        case 'getRuang': {
+                            const { data, error } = await supabaseClient.from('inv_ruang').select('*').order('id', { ascending: true });
+                            if (error) throw new Error(error.message);
+                            res.data = data || [];
+                            break;
+                        }
+                        case 'addRuang': {
+                            const { error } = await supabaseClient.from('inv_ruang').insert([{ id: payload.newId, nama: payload.nama }]);
+                            if (error) throw new Error(error.message);
+                            await writeSupabaseLog(`Menambah ruang: ${payload.nama} (${payload.newId})`, currentUser.username);
+                            res.message = 'Data ruang berhasil tersimpan di Supabase!';
+                            break;
+                        }
+                        case 'editRuang': {
+                            const { error } = await supabaseClient.from('inv_ruang').update({ id: payload.newId, nama: payload.nama }).eq('id', payload.originalId);
+                            if (error) throw new Error(error.message);
+                            res.message = 'Data ruang berhasil diperbarui di Supabase!';
+                            break;
+                        }
+                        case 'deleteRuang': {
+                            const { error } = await supabaseClient.from('inv_ruang').delete().eq('id', payload.id);
+                            if (error) throw new Error(error.message);
+                            res.message = 'Data ruang berhasil dihapus dari Supabase!';
+                            break;
+                        }
+                        case 'getPeminjaman': {
+                            const { data, error } = await supabaseClient.from('inv_peminjaman').select('*').order('id', { ascending: false });
+                            if (error) throw new Error(error.message);
+                            res.data = (data || []).map(t => ({
+                                id: t.id,
+                                barangId: t.barang_id,
+                                barangNama: t.barang_nama,
+                                barangRuang: t.barang_ruang || '-',
+                                peminjam: t.peminjam,
+                                tglPinjam: t.tgl_pinjam,
+                                tglEstimasi: t.tgl_estimasi || '-',
+                                tglKembali: t.tgl_kembali,
+                                kondisiAwal: t.kondisi_awal,
+                                kondisiKembali: t.kondisi_kembali,
+                                catatan: t.catatan || '-',
+                                status: t.status
+                            }));
+                            break;
+                        }
+                        case 'pinjamBarang': {
+                            const { data: brg, error: brgErr } = await supabaseClient.from('inv_barang').select('*').eq('id', payload.barangId).single();
+                            if (brgErr || !brg) throw new Error('Barang tidak ditemukan di Supabase.');
+                            if (brg.status === 'Dipinjam') throw new Error('Barang ini sedang dipinjam.');
+
+                            const trxId = 'TRX-' + Date.now().toString().slice(-6);
+                            const { error: trxErr } = await supabaseClient.from('inv_peminjaman').insert([{
+                                id: trxId,
+                                barang_id: brg.id,
+                                barang_nama: brg.nama,
+                                barang_ruang: brg.ruang || '-',
+                                peminjam: payload.peminjam,
+                                tgl_pinjam: payload.tglPinjam,
+                                tgl_estimasi: payload.tglEstimasi || '-',
+                                kondisi_awal: brg.kondisi,
+                                catatan: payload.catatan || '-',
+                                status: 'Dipinjam'
+                            }]);
+                            if (trxErr) throw new Error(trxErr.message);
+
+                            await supabaseClient.from('inv_barang').update({ status: 'Dipinjam' }).eq('id', brg.id);
+                            await writeSupabaseLog(`${payload.peminjam} meminjam ${brg.nama}`, currentUser.username);
+                            res.message = 'Transaksi peminjaman berhasil dikirim ke Supabase!';
+                            break;
+                        }
+                        case 'kembalikanBarang': {
+                            const { data: trx, error: getErr } = await supabaseClient.from('inv_peminjaman').select('*').eq('id', payload.trxId).single();
+                            if (getErr || !trx) throw new Error('Transaksi tidak ditemukan.');
+
+                            const updatedNote = payload.catatan ? `${trx.catatan || ''} | Kembali: ${payload.catatan}` : trx.catatan;
+                            const { error: updTrxErr } = await supabaseClient.from('inv_peminjaman').update({
+                                status: 'Dikembalikan',
+                                tgl_kembali: payload.tglKembali,
+                                kondisi_kembali: payload.kondisiKembali,
+                                catatan: updatedNote
+                            }).eq('id', payload.trxId);
+                            if (updTrxErr) throw new Error(updTrxErr.message);
+
+                            await supabaseClient.from('inv_barang').update({
+                                status: 'Tersedia',
+                                kondisi: payload.kondisiKembali
+                            }).eq('id', trx.barang_id);
+
+                            await writeSupabaseLog(`${trx.peminjam} mengembalikan ${trx.barang_nama}`, currentUser.username);
+                            res.message = 'Pengembalian barang berhasil dikonfirmasi di Supabase!';
+                            break;
+                        }
+                        case 'getUsers': {
+                            const { data, error } = await supabaseClient.from('inv_users').select('*');
+                            if (error) throw new Error(error.message);
+                            res.data = data || [];
+                            break;
+                        }
+                        case 'getConfig': {
+                            const { data, error } = await supabaseClient.from('inv_config').select('*').eq('id', 'main').maybeSingle();
+                            if (error) throw new Error(error.message);
+                            if (data) {
+                                res.data = {
+                                    sekolah: data.sekolah,
+                                    kepsek: data.kepsek,
+                                    nip: data.nip,
+                                    sarpras: data.sarpras,
+                                    logoUrl: data.logo_url
+                                };
+                            } else {
+                                res.data = getDB().config;
+                            }
+                            break;
+                        }
+                        case 'saveConfig': {
+                            const { error } = await supabaseClient.from('inv_config').upsert([{
+                                id: 'main',
+                                sekolah: payload.sekolah,
+                                kepsek: payload.kepsek,
+                                nip: payload.nip,
+                                sarpras: payload.sarpras,
+                                logo_url: payload.logoUrl
+                            }]);
+                            if (error) throw new Error(error.message);
+                            res.message = 'Konfigurasi sekolah berhasil disimpan ke Supabase!';
+                            break;
+                        }
+                        default:
+                            throw new Error('Perintah tidak dikenali.');
+                    }
+                    return res;
+                } catch (err) {
+                    return { status: 'error', message: 'Supabase Error: ' + err.message };
+                }
+            }
+
+            // JIKA SUPABASE BELUM DIATUR, GUNAKAN PENYIMPANAN LOKAL SEBAGAI CADANGAN
+            return new Promise((resolve) => {
+                setTimeout(() => {
+                    try {
+                        const db = getDB();
+                        let res = { status: 'success', data: null, message: '' };
+
+                        switch (action) {
+                            case 'login': {
+                                const user = db.users.find(u => u.username === payload.username && u.password === payload.password);
+                                if (!user) throw new Error('Username atau password tidak sesuai!');
+                                res.data = { username: user.username, role: user.role };
+                                break;
+                            }
+                            case 'getDashboard': {
+                                res.data = {
+                                    totalBarang: db.barang.length,
+                                    dipinjam: db.barang.filter(b => b.status === 'Dipinjam').length,
+                                    rusak: db.barang.filter(b => b.kondisi && b.kondisi.includes('Rusak')).length,
+                                    logs: db.log.slice(0, 8)
+                                };
+                                break;
+                            }
+                            case 'getBarang': {
+                                res.data = db.barang;
+                                break;
+                            }
+                            case 'addBarang': {
+                                if (db.barang.some(b => b.id.toLowerCase() === payload.newId.toLowerCase())) {
+                                    throw new Error(`Kode barang "${payload.newId}" sudah terdaftar.`);
+                                }
+                                const today = formatTanggalIndo();
+                                const item = {
+                                    id: payload.newId,
+                                    nama: payload.nama,
+                                    merk: payload.merk || '-',
+                                    ukuran: payload.ukuran || '-',
+                                    bahan: payload.bahan || '-',
+                                    jumlah: payload.jumlah || '1',
+                                    harga: Number(payload.harga) || 0,
+                                    tglBeli: payload.tglBeli || '',
+                                    ruang: payload.ruang,
+                                    kodeLokasi: payload.kodeLokasi || '',
+                                    kategori: payload.kategori,
+                                    kondisi: payload.kondisi,
+                                    keterangan: payload.keterangan || '-',
+                                    status: 'Tersedia',
+                                    tgl: today
+                                };
+                                db.barang.push(item);
+                                db.log.unshift({ tgl: today, aktivitas: `Menambah barang baru: ${item.nama} (${item.id})`, user: currentUser.username });
+                                saveDB(db);
+                                res.message = 'Barang berhasil ditambahkan!';
+                                break;
+                            }
+                            case 'editBarang': {
+                                const idx = db.barang.findIndex(b => b.id === payload.originalId);
+                                if (idx === -1) throw new Error('Data barang tidak ditemukan.');
+                                if (payload.newId !== payload.originalId && db.barang.some(b => b.id === payload.newId)) {
+                                    throw new Error(`Kode barang "${payload.newId}" sudah digunakan barang lain.`);
+                                }
+                                db.barang[idx] = {
+                                    ...db.barang[idx],
+                                    id: payload.newId,
+                                    nama: payload.nama,
+                                    merk: payload.merk || '-',
+                                    ukuran: payload.ukuran || '-',
+                                    bahan: payload.bahan || '-',
+                                    jumlah: payload.jumlah || '1',
+                                    harga: Number(payload.harga) || 0,
+                                    tglBeli: payload.tglBeli || '',
+                                    ruang: payload.ruang,
+                                    kodeLokasi: payload.kodeLokasi || '',
+                                    kategori: payload.kategori,
+                                    kondisi: payload.kondisi,
+                                    keterangan: payload.keterangan || '-'
+                                };
+                                db.log.unshift({ tgl: formatTanggalIndo(), aktivitas: `Memperbarui barang: ${payload.nama}`, user: currentUser.username });
+                                saveDB(db);
+                                res.message = 'Perubahan data barang berhasil disimpan!';
+                                break;
+                            }
+                            case 'deleteBarang': {
+                                const idx = db.barang.findIndex(b => b.id === payload.id);
+                                if (idx === -1) throw new Error('Barang tidak ditemukan.');
+                                const removed = db.barang.splice(idx, 1)[0];
+                                db.log.unshift({ tgl: formatTanggalIndo(), aktivitas: `Menghapus barang: ${removed.nama} (${removed.id})`, user: currentUser.username });
+                                saveDB(db);
+                                res.message = 'Barang berhasil dihapus!';
+                                break;
+                            }
+                            case 'clearAllBarang': {
+                                const count = db.barang.length;
+                                db.barang = [];
+                                db.log.unshift({ tgl: formatTanggalIndo(), aktivitas: `Mengosongkan seluruh data barang (${count} item)`, user: currentUser.username });
+                                saveDB(db);
+                                res.message = `Seluruh data (${count} barang) berhasil dihapus.`;
+                                break;
+                            }
+                            case 'getRuang': {
+                                res.data = db.ruang;
+                                break;
+                            }
+                            case 'addRuang': {
+                                if (db.ruang.some(r => r.id.toLowerCase() === payload.newId.toLowerCase())) {
+                                    throw new Error(`Kode lokasi "${payload.newId}" sudah ada.`);
+                                }
+                                db.ruang.push({ id: payload.newId, nama: payload.nama });
+                                db.log.unshift({ tgl: formatTanggalIndo(), aktivitas: `Menambah ruang: ${payload.nama} (${payload.newId})`, user: currentUser.username });
+                                saveDB(db);
+                                res.message = 'Data ruang berhasil ditambahkan!';
+                                break;
+                            }
+                            case 'editRuang': {
+                                const idx = db.ruang.findIndex(r => r.id === payload.originalId);
+                                if (idx === -1) throw new Error('Data ruang tidak ditemukan.');
+                                if (payload.newId !== payload.originalId && db.ruang.some(r => r.id === payload.newId)) {
+                                    throw new Error(`Kode lokasi "${payload.newId}" sudah dipakai.`);
+                                }
+                                db.ruang[idx] = { id: payload.newId, nama: payload.nama };
+                                saveDB(db);
+                                res.message = 'Data ruang berhasil diperbarui!';
+                                break;
+                            }
+                            case 'deleteRuang': {
+                                const idx = db.ruang.findIndex(r => r.id === payload.id);
+                                if (idx === -1) throw new Error('Ruang tidak ditemukan.');
+                                db.ruang.splice(idx, 1);
+                                saveDB(db);
+                                res.message = 'Data ruang berhasil dihapus!';
+                                break;
+                            }
+                            case 'getPeminjaman': {
+                                res.data = db.peminjaman || [];
+                                break;
+                            }
+                            case 'pinjamBarang': {
+                                const brg = db.barang.find(b => b.id === payload.barangId);
+                                if (!brg) throw new Error('Barang tidak ditemukan.');
+                                if (brg.status === 'Dipinjam') throw new Error('Barang ini sedang dipinjam.');
+
+                                brg.status = 'Dipinjam';
+                                const trx = {
+                                    id: 'TRX-' + Date.now().toString().slice(-6),
+                                    barangId: brg.id,
+                                    barangNama: brg.nama,
+                                    barangRuang: brg.ruang || '-',
+                                    peminjam: payload.peminjam,
+                                    tglPinjam: payload.tglPinjam,
+                                    tglEstimasi: payload.tglEstimasi || '-',
+                                    tglKembali: null,
+                                    kondisiAwal: brg.kondisi,
+                                    kondisiKembali: null,
+                                    catatan: payload.catatan || '-',
+                                    status: 'Dipinjam'
+                                };
+                                db.peminjaman.unshift(trx);
+                                db.log.unshift({ tgl: formatTanggalIndo(), aktivitas: `${payload.peminjam} meminjam ${brg.nama}`, user: currentUser.username });
+                                saveDB(db);
+                                res.data = trx;
+                                res.message = 'Transaksi peminjaman berhasil dicatat!';
+                                break;
+                            }
+                            case 'kembalikanBarang': {
+                                const trx = db.peminjaman.find(t => t.id === payload.trxId);
+                                if (!trx) throw new Error('Transaksi tidak ditemukan.');
+
+                                const brg = db.barang.find(b => b.id === trx.barangId);
+                                if (brg) {
+                                    brg.status = 'Tersedia';
+                                    brg.kondisi = payload.kondisiKembali;
+                                }
+
+                                trx.status = 'Dikembalikan';
+                                trx.tglKembali = payload.tglKembali;
+                                trx.kondisiKembali = payload.kondisiKembali;
+                                if (payload.catatan) {
+                                    trx.catatan = `${trx.catatan} | Kembali: ${payload.catatan}`;
+                                }
+
+                                db.log.unshift({ tgl: formatTanggalIndo(), aktivitas: `${trx.peminjam} mengembalikan ${trx.barangNama}`, user: currentUser.username });
+                                saveDB(db);
+                                res.message = 'Pengembalian barang berhasil dikonfirmasi!';
+                                break;
+                            }
+                            case 'getUsers': {
+                                res.data = db.users;
+                                break;
+                            }
+                            case 'getConfig': {
+                                res.data = db.config;
+                                break;
+                            }
+                            case 'saveConfig': {
+                                db.config = payload;
+                                saveDB(db);
+                                res.message = 'Konfigurasi sekolah berhasil disimpan!';
+                                break;
+                            }
+                            default:
+                                throw new Error('Perintah tidak dikenali.');
+                        }
+                        resolve(res);
+                    } catch (err) {
+                        resolve({ status: 'error', message: err.message });
+                    }
+                }, 180);
+            });
+        }
+
+        // =====================================================================
+        // 2. LOGIKA ANTARMUKA & NAVIGASI
+        // =====================================================================
+        let currentUser = null;
+        let appConfig = {};
+        let rawBarangList = [];
+        let currentFilteredBarangList = [];
+        let listTransaksiPeminjaman = [];
+
+        document.addEventListener('DOMContentLoaded', () => {
+            window.bsModals = {
+                modalBarang: new bootstrap.Modal(document.getElementById('modalBarang')),
+                modalRuang: new bootstrap.Modal(document.getElementById('modalRuang')),
+                modalPinjamBarang: new bootstrap.Modal(document.getElementById('modalPinjamBarang')),
+                modalKembalikanBarang: new bootstrap.Modal(document.getElementById('modalKembalikanBarang')),
+                modalAlert: new bootstrap.Modal(document.getElementById('modalAlert')),
+                modalConfirm: new bootstrap.Modal(document.getElementById('modalConfirm'))
+            };
+
+            const sidebar = document.getElementById('sidebar');
+            const content = document.getElementById('content');
+            const overlay = document.querySelector('.overlay');
+
+            function toggleSidebar() {
+                sidebar.classList.toggle('active');
+                if (window.innerWidth <= 768) {
+                    overlay.classList.toggle('active');
+                } else {
+                    content.classList.toggle('active');
+                }
+            }
+
+            document.getElementById('sidebarCollapse').addEventListener('click', toggleSidebar);
+            overlay.addEventListener('click', toggleSidebar);
+
+            document.querySelectorAll('#sidebar ul li[data-page]').forEach(item => {
+                item.addEventListener('click', function (e) {
+                    e.preventDefault();
+                    document.querySelectorAll('#sidebar ul li').forEach(li => li.classList.remove('active'));
+                    this.classList.add('active');
+
+                    document.querySelectorAll('.page-content').forEach(p => {
+                        p.classList.add('hidden');
+                        p.classList.remove('fade-in');
+                    });
+
+                    const pageKey = this.getAttribute('data-page');
+                    const target = document.getElementById('page-' + pageKey);
+                    target.classList.remove('hidden');
+                    void target.offsetWidth;
+                    target.classList.add('fade-in');
+
+                    if (window.innerWidth <= 768 && sidebar.classList.contains('active')) {
+                        toggleSidebar();
+                    }
+
+                    loadPageData(pageKey);
+                });
+            });
+
+            document.getElementById('loginForm').addEventListener('submit', async (e) => {
+                e.preventDefault();
+                const username = document.getElementById('loginUsername').value.trim();
+                const password = document.getElementById('loginPassword').value;
+                const errorBox = document.getElementById('loginError');
+                const btn = e.target.querySelector('button');
+
+                errorBox.classList.add('hidden');
+                btn.disabled = true;
+                btn.innerHTML = '<i class="fas fa-spinner fa-spin me-2"></i> Memproses...';
+
+                const res = await apiRequest('login', { username, password });
+                btn.disabled = false;
+                btn.innerHTML = '<i class="fas fa-sign-in-alt me-2"></i> Masuk ke Sistem';
+
+                if (res.status === 'success') {
+                    currentUser = res.data;
+                    document.getElementById('login-screen').classList.add('hidden');
+                    document.getElementById('app-container').classList.remove('hidden');
+                    await initializeApp();
+                } else {
+                    errorBox.textContent = res.message;
+                    errorBox.classList.remove('hidden');
+                }
+            });
+
+            document.getElementById('btnLogout').addEventListener('click', (e) => {
+                e.preventDefault();
+                currentUser = null;
+                document.getElementById('app-container').classList.add('hidden');
+                document.getElementById('login-screen').classList.remove('hidden');
+            });
+        });
+
+        function customAlert(msg) {
+            document.getElementById('alertMessage').textContent = msg;
+            window.bsModals.modalAlert.show();
+        }
+
+        function customConfirm(msg, callback) {
+            document.getElementById('confirmMessage').textContent = msg;
+            const btnOk = document.getElementById('btnConfirmOk');
+            const clonedBtn = btnOk.cloneNode(true);
+            btnOk.parentNode.replaceChild(clonedBtn, btnOk);
+
+            clonedBtn.addEventListener('click', () => {
+                window.bsModals.modalConfirm.hide();
+                callback();
+            });
+            window.bsModals.modalConfirm.show();
+        }
+
+        async function initializeApp() {
+            const savedSupa = JSON.parse(localStorage.getItem(SUPABASE_CFG_KEY) || 'null');
+            if (savedSupa) {
+                const urlInput = document.getElementById('inputSupabaseUrl');
+                const keyInput = document.getElementById('inputSupabaseKey');
+                if (urlInput) urlInput.value = savedSupa.url || '';
+                if (keyInput) keyInput.value = savedSupa.key || '';
+            }
+            updateCloudStatusUI(!!supabaseClient);
+
+            const res = await apiRequest('getConfig');
+            if (res.status === 'success') {
+                appConfig = res.data;
+                document.getElementById('schoolNameSidebar').textContent = appConfig.sekolah;
+                document.getElementById('schoolLogoSidebar').src = appConfig.logoUrl;
+                document.getElementById('topbarAvatar').src = appConfig.logoUrl;
+
+                document.getElementById('configSchoolName').value = appConfig.sekolah;
+                document.getElementById('configSchoolLogo').value = appConfig.logoUrl;
+                previewConfigLogo(appConfig.logoUrl);
+                document.getElementById('configKepsek').value = appConfig.kepsek;
+                document.getElementById('configNip').value = appConfig.nip;
+                document.getElementById('configSarpras').value = appConfig.sarpras;
+            }
+
+            document.getElementById('currentUserRole').textContent = currentUser.role.toUpperCase();
+            document.getElementById('topbarUsername').textContent = currentUser.username;
+
+            const isAdmin = currentUser.role === 'admin';
+            document.querySelector('li[data-page="admin"]').style.display = isAdmin ? 'block' : 'none';
+            document.querySelector('li[data-page="pengaturan"]').style.display = isAdmin ? 'block' : 'none';
+
+            await loadPageData('dashboard');
+        }
+
+        async function loadPageData(page) {
+            if (page === 'dashboard') await loadDashboard();
+            else if (page === 'barang') await loadDataBarang();
+            else if (page === 'ruang') await loadDataRuang();
+            else if (page === 'peminjaman') await loadDataPeminjaman();
+            else if (page === 'laporan') await populateLaporanRuangSelect();
+            else if (page === 'admin' && currentUser.role === 'admin') await loadAdminData();
+        }
+
+        function showModal(id) {
+            if (id === 'modalBarang') siapkanTambahBarang();
+            else if (id === 'modalRuang') siapkanTambahRuang();
+            else if (window.bsModals[id]) window.bsModals[id].show();
+        }
+
+        // =====================================================================
+        // 3. DASHBOARD
+        // =====================================================================
+        async function loadDashboard() {
+            const res = await apiRequest('getDashboard');
+            if (res.status === 'success') {
+                document.getElementById('statTotalBarang').textContent = res.data.totalBarang;
+                document.getElementById('statPeminjaman').textContent = res.data.dipinjam;
+                document.getElementById('statRusak').textContent = res.data.rusak;
+
+                const tbody = document.getElementById('activityLogTable');
+                tbody.innerHTML = res.data.logs.map(l => `
+                    <tr>
+                        <td class="text-muted small">${l.tgl}</td>
+                        <td>${l.aktivitas}</td>
+                        <td><span class="badge bg-secondary">${l.user}</span></td>
+                    </tr>
+                `).join('');
+            }
+        }
+
+        // =====================================================================
+        // 4. MANAJEMEN BARANG
+        // =====================================================================
+        async function loadDataBarang() {
+            const [resBarang, resRuang] = await Promise.all([apiRequest('getBarang'), apiRequest('getRuang')]);
+
+            if (resRuang.status === 'success') {
+                const selectRuang = document.getElementById('filterBarangRuang');
+                const currentVal = selectRuang.value;
+                selectRuang.innerHTML = '<option value="semua">Semua Ruang</option>' +
+                    resRuang.data.map(r => `<option value="${r.nama}" ${r.nama === currentVal ? 'selected' : ''}>${r.nama}</option>`).join('');
+            }
+
+            if (resBarang.status === 'success') {
+                rawBarangList = resBarang.data || [];
+                const selectKat = document.getElementById('filterBarangKategori');
+                const currentKat = selectKat.value;
+                const cats = [...new Set(['Furnitur', 'Elektronik', 'Alat Lab', 'ATK', 'Pajangan', ...rawBarangList.map(b => b.kategori).filter(Boolean)])];
+                selectKat.innerHTML = '<option value="semua">Semua Kategori</option>' +
+                    cats.map(c => `<option value="${c}" ${c === currentKat ? 'selected' : ''}>${c}</option>`).join('');
+
+                filterDanRenderBarang();
+            }
+        }
+
+        function filterDanRenderBarang() {
+            const kw = document.getElementById('filterCariBarang').value.toLowerCase().trim();
+            const ruang = document.getElementById('filterBarangRuang').value;
+            const kat = document.getElementById('filterBarangKategori').value;
+            const kond = document.getElementById('filterBarangKondisi').value;
+            const stat = document.getElementById('filterBarangStatus').value;
+
+            currentFilteredBarangList = rawBarangList.filter(b => {
+                const matchKw = !kw || [b.id, b.nama, b.merk, b.bahan, b.keterangan].some(f => f && f.toLowerCase().includes(kw));
+                const matchRuang = ruang === 'semua' || b.ruang === ruang;
+                const matchKat = kat === 'semua' || b.kategori === kat;
+                const matchKond = kond === 'semua' || b.kondisi === kond;
+                const matchStat = stat === 'semua' || b.status === stat;
+                return matchKw && matchRuang && matchKat && matchKond && matchStat;
+            });
+
+            document.getElementById('infoTotalBarangFiltered').textContent = `Menampilkan ${currentFilteredBarangList.length} dari ${rawBarangList.length} barang inventaris`;
+
+            const tbody = document.getElementById('tableDataBarang');
+            if (currentFilteredBarangList.length === 0) {
+                tbody.innerHTML = `<tr><td colspan="10" class="text-center py-4 text-muted">Tidak ada data barang yang sesuai kriteria.</td></tr>`;
+                return;
+            }
+
+            tbody.innerHTML = currentFilteredBarangList.map(b => {
+                const statusBadge = b.status === 'Tersedia' ? 'bg-success' : 'bg-warning text-dark';
+                const kondisiBadge = b.kondisi === 'Baik' ? 'bg-info text-dark' : 'bg-danger';
+                const hargaFmt = b.harga > 0 ? new Intl.NumberFormat('id-ID', { style: 'currency', currency: 'IDR', maximumFractionDigits: 0 }).format(b.harga) : '-';
+
+                return `
+                    <tr>
+                        <td class="fw-bold text-primary">${b.id}</td>
+                        <td class="fw-medium">${b.nama}</td>
+                        <td>${b.merk || '-'}</td>
+                        <td><span class="badge bg-light text-dark border">${b.kategori || '-'}</span></td>
+                        <td>
+                            <div>${b.ruang || '-'}</div>
+                            ${b.kodeLokasi ? `<small class="text-muted">Kode: ${b.kodeLokasi}</small>` : ''}
+                        </td>
+                        <td class="text-center fw-semibold">${b.jumlah || 1}</td>
+                        <td>${hargaFmt}</td>
+                        <td><span class="badge ${kondisiBadge}">${b.kondisi}</span></td>
+                        <td><span class="badge ${statusBadge}">${b.status}</span></td>
+                        <td class="text-nowrap">
+                            <button class="btn btn-sm btn-outline-warning me-1" onclick="siapkanEditBarang('${b.id}')" title="Edit"><i class="fas fa-edit"></i></button>
+                            <button class="btn btn-sm btn-outline-danger" onclick="hapusBarang('${b.id}')" title="Hapus"><i class="fas fa-trash"></i></button>
+                        </td>
+                    </tr>
+                `;
+            }).join('');
+        }
+
+        function resetFilterBarang() {
+            document.getElementById('filterCariBarang').value = '';
+            document.getElementById('filterBarangRuang').value = 'semua';
+            document.getElementById('filterBarangKategori').value = 'semua';
+            document.getElementById('filterBarangKondisi').value = 'semua';
+            document.getElementById('filterBarangStatus').value = 'semua';
+            filterDanRenderBarang();
+        }
+
+        function handleKategoriChange() {
+            const isLainnya = document.getElementById('inputKategori').value === 'Lainnya';
+            const wrapper = document.getElementById('wrapperKategoriLainnya');
+            wrapper.classList.toggle('hidden', !isLainnya);
+            if (isLainnya) document.getElementById('inputKategoriLainnya').focus();
+        }
+
+        function onInputRuangChange(val) {
+            const db = getDB();
+            const found = (db.ruang || []).find(r => r.nama.toLowerCase() === val.toLowerCase().trim());
+            if (found) document.getElementById('inputKodeLokasi').value = found.id;
+        }
+
+        async function populateRuangDatalist(selectedRuang = '', selectedKode = '') {
+            const res = await apiRequest('getRuang');
+            const datalist = document.getElementById('datalistRuang');
+            if (res.status === 'success') {
+                datalist.innerHTML = res.data.map(r => `<option value="${r.nama}">${r.nama} (${r.id})</option>`).join('');
+            }
+            document.getElementById('inputRuang').value = selectedRuang;
+            document.getElementById('inputKodeLokasi').value = selectedKode;
+        }
+
+        async function siapkanTambahBarang() {
+            document.getElementById('formBarang').reset();
+            document.getElementById('originalIdBarang').value = '';
+            document.getElementById('wrapperKategoriLainnya').classList.add('hidden');
+            await populateRuangDatalist();
+            document.getElementById('modalBarangTitle').textContent = 'Tambah Data Barang';
+            window.bsModals.modalBarang.show();
+        }
+
+        async function siapkanEditBarang(id) {
+            const item = rawBarangList.find(b => b.id === id);
+            if (!item) return;
+
+            document.getElementById('originalIdBarang').value = item.id;
+            document.getElementById('inputIdBarang').value = item.id;
+            document.getElementById('inputNamaBarang').value = item.nama;
+            document.getElementById('inputMerk').value = item.merk !== '-' ? item.merk : '';
+            document.getElementById('inputUkuran').value = item.ukuran !== '-' ? item.ukuran : '';
+            document.getElementById('inputBahan').value = item.bahan !== '-' ? item.bahan : '';
+            document.getElementById('inputJumlah').value = item.jumlah || 1;
+            document.getElementById('inputHarga').value = item.harga || '';
+            document.getElementById('inputTglBeli').value = item.tglBeli || '';
+            await populateRuangDatalist(item.ruang || '', item.kodeLokasi || '');
+
+            const standardCats = ['Furnitur', 'Elektronik', 'Alat Lab', 'ATK', 'Pajangan'];
+            if (standardCats.includes(item.kategori)) {
+                document.getElementById('inputKategori').value = item.kategori;
+                document.getElementById('wrapperKategoriLainnya').classList.add('hidden');
+            } else {
+                document.getElementById('inputKategori').value = 'Lainnya';
+                document.getElementById('wrapperKategoriLainnya').classList.remove('hidden');
+                document.getElementById('inputKategoriLainnya').value = item.kategori || '';
+            }
+
+            document.getElementById('inputKondisi').value = item.kondisi;
+            document.getElementById('inputKeterangan').value = item.keterangan !== '-' ? item.keterangan : '';
+            document.getElementById('modalBarangTitle').textContent = 'Edit Data Barang';
+            window.bsModals.modalBarang.show();
+        }
+
+        async function simpanBarang() {
+            const originalId = document.getElementById('originalIdBarang').value;
+            const newId = document.getElementById('inputIdBarang').value.trim();
+            const nama = document.getElementById('inputNamaBarang').value.trim();
+            const ruang = document.getElementById('inputRuang').value.trim();
+            let kategori = document.getElementById('inputKategori').value;
+
+            if (!newId || !nama || !ruang) {
+                return customAlert('Harap lengkapi ID Barang, Nama Barang, dan Ruang Penempatan!');
+            }
+
+            if (kategori === 'Lainnya') {
+                kategori = document.getElementById('inputKategoriLainnya').value.trim();
+                if (!kategori) return customAlert('Silakan masukkan nama kategori baru!');
+            }
+
+            const payload = {
+                originalId,
+                newId,
+                nama,
+                merk: document.getElementById('inputMerk').value.trim(),
+                ukuran: document.getElementById('inputUkuran').value.trim(),
+                bahan: document.getElementById('inputBahan').value.trim(),
+                jumlah: document.getElementById('inputJumlah').value,
+                harga: document.getElementById('inputHarga').value,
+                tglBeli: document.getElementById('inputTglBeli').value,
+                ruang,
+                kodeLokasi: document.getElementById('inputKodeLokasi').value.trim(),
+                kategori,
+                kondisi: document.getElementById('inputKondisi').value,
+                keterangan: document.getElementById('inputKeterangan').value.trim()
+            };
+
+            const res = await apiRequest(originalId ? 'editBarang' : 'addBarang', payload);
+            if (res.status === 'success') {
+                window.bsModals.modalBarang.hide();
+                customAlert(res.message);
+                await loadDataBarang();
+                await loadDashboard();
+            } else {
+                customAlert(res.message);
+            }
+        }
+
+        function hapusBarang(id) {
+            customConfirm(`Hapus barang dengan kode ${id}?`, async () => {
+                const res = await apiRequest('deleteBarang', { id });
+                if (res.status === 'success') {
+                    customAlert(res.message);
+                    await loadDataBarang();
+                    await loadDashboard();
+                } else {
+                    customAlert(res.message);
+                }
+            });
+        }
+
+        function cetakDataBarangFiltered() {
+            if (currentFilteredBarangList.length === 0) {
+                return customAlert('Tidak ada data barang untuk dicetak.');
+            }
+            const ruang = document.getElementById('filterBarangRuang').value;
+            generateLaporanPDF({ tipe: 'semua', cakupan: 'semua', ruang, customList: currentFilteredBarangList });
+        }
+
+        // =====================================================================
+        // 5. MANAJEMEN RUANG
+        // =====================================================================
+        async function loadDataRuang() {
+            const res = await apiRequest('getRuang');
+            const tbody = document.getElementById('tableDataRuang');
+            if (res.status === 'success') {
+                if (res.data.length === 0) {
+                    tbody.innerHTML = `<tr><td colspan="3" class="text-center py-4 text-muted">Belum ada data ruang.</td></tr>`;
+                    return;
+                }
+                tbody.innerHTML = res.data.map(r => `
+                    <tr>
+                        <td class="fw-bold text-primary">${r.id}</td>
+                        <td>${r.nama}</td>
+                        <td>
+                            <button class="btn btn-sm btn-outline-warning me-1" onclick="siapkanEditRuang('${r.id}')" title="Edit"><i class="fas fa-edit"></i></button>
+                            <button class="btn btn-sm btn-outline-danger" onclick="hapusRuang('${r.id}')" title="Hapus"><i class="fas fa-trash"></i></button>
+                        </td>
+                    </tr>
+                `).join('');
+            }
+        }
+
+        function siapkanTambahRuang() {
+            document.getElementById('formRuang').reset();
+            document.getElementById('originalIdRuang').value = '';
+            document.getElementById('modalRuangTitle').textContent = 'Tambah Data Ruang';
+            window.bsModals.modalRuang.show();
+        }
+
+        async function siapkanEditRuang(id) {
+            const res = await apiRequest('getRuang');
+            const ruang = res.data.find(r => r.id === id);
+            if (!ruang) return;
+
+            document.getElementById('originalIdRuang').value = ruang.id;
+            document.getElementById('inputIdRuang').value = ruang.id;
+            document.getElementById('inputNamaRuang').value = ruang.nama;
+            document.getElementById('modalRuangTitle').textContent = 'Edit Data Ruang';
+            window.bsModals.modalRuang.show();
+        }
+
+        async function simpanRuang() {
+            const originalId = document.getElementById('originalIdRuang').value;
+            const newId = document.getElementById('inputIdRuang').value.trim();
+            const nama = document.getElementById('inputNamaRuang').value.trim();
+
+            if (!newId || !nama) return customAlert('Kode Lokasi dan Nama Ruang wajib diisi!');
+
+            const res = await apiRequest(originalId ? 'editRuang' : 'addRuang', { originalId, newId, nama });
+            if (res.status === 'success') {
+                window.bsModals.modalRuang.hide();
+                customAlert(res.message);
+                await loadDataRuang();
+            } else {
+                customAlert(res.message);
+            }
+        }
+
+        function hapusRuang(id) {
+            customConfirm(`Hapus ruang dengan kode ${id}?`, async () => {
+                const res = await apiRequest('deleteRuang', { id });
+                if (res.status === 'success') {
+                    customAlert(res.message);
+                    await loadDataRuang();
+                }
+            });
+        }
+
+        // =====================================================================
+        // 6. PEMINJAMAN & PENGEMBALIAN
+        // =====================================================================
+        async function loadDataPeminjaman() {
+            const res = await apiRequest('getPeminjaman');
+            if (res.status === 'success') {
+                listTransaksiPeminjaman = res.data || [];
+                const aktif = listTransaksiPeminjaman.filter(t => t.status === 'Dipinjam');
+                const riwayat = listTransaksiPeminjaman.filter(t => t.status === 'Dikembalikan');
+
+                document.getElementById('statPinjamAktif').textContent = aktif.length;
+                document.getElementById('statKembaliTotal').textContent = riwayat.length;
+                document.getElementById('statPinjamTotal').textContent = listTransaksiPeminjaman.length;
+
+                const tbodyAktif = document.getElementById('tablePeminjamanAktif');
+                tbodyAktif.innerHTML = aktif.length === 0
+                    ? `<tr><td colspan="7" class="text-center py-4 text-muted">Tidak ada barang yang sedang dipinjam saat ini.</td></tr>`
+                    : aktif.map(item => `
+                        <tr>
+                            <td class="fw-bold text-primary">${item.id}</td>
+                            <td>
+                                <div class="fw-semibold">${item.barangNama}</div>
+                                <small class="text-muted">${item.barangId} • ${item.barangRuang}</small>
+                            </td>
+                            <td>
+                                <div class="fw-medium">${item.peminjam}</div>
+                                <small class="text-muted">${item.catatan}</small>
+                            </td>
+                            <td>${item.tglPinjam}</td>
+                            <td><span class="badge bg-info text-dark">${item.kondisiAwal}</span></td>
+                            <td><span class="badge bg-warning text-dark">Dipinjam</span></td>
+                            <td class="text-nowrap">
+                                <button class="btn btn-sm btn-success me-1" onclick="bukaModalKembalikanBarang('${item.id}')" title="Kembalikan">
+                                    <i class="fas fa-undo-alt me-1"></i> Kembali
+                                </button>
+                                <button class="btn btn-sm btn-outline-secondary" onclick="cetakBuktiPeminjamanPDF('${item.id}')" title="Cetak Bukti">
+                                    <i class="fas fa-print"></i>
+                                </button>
+                            </td>
+                        </tr>
+                    `).join('');
+
+                const tbodyRiwayat = document.getElementById('tableRiwayatPengembalian');
+                tbodyRiwayat.innerHTML = riwayat.length === 0
+                    ? `<tr><td colspan="8" class="text-center py-4 text-muted">Belum ada riwayat pengembalian barang.</td></tr>`
+                    : riwayat.map(item => `
+                        <tr>
+                            <td class="fw-bold">${item.id}</td>
+                            <td>
+                                <div class="fw-semibold">${item.barangNama}</div>
+                                <small class="text-muted">${item.barangId}</small>
+                            </td>
+                            <td>${item.peminjam}</td>
+                            <td>${item.tglPinjam}</td>
+                            <td>${item.tglKembali || '-'}</td>
+                            <td><span class="badge ${item.kondisiKembali === 'Baik' ? 'bg-success' : 'bg-danger'}">${item.kondisiKembali}</span></td>
+                            <td><span class="badge bg-success">Selesai</span></td>
+                            <td>
+                                <button class="btn btn-sm btn-outline-secondary" onclick="cetakBuktiPeminjamanPDF('${item.id}')" title="Cetak Bukti">
+                                    <i class="fas fa-print"></i>
+                                </button>
+                            </td>
+                        </tr>
+                    `).join('');
+            }
+        }
+
+        async function bukaModalPinjamBarang() {
+            document.getElementById('formPinjamBarang').reset();
+            const res = await apiRequest('getBarang');
+            const select = document.getElementById('inputPinjamBarangId');
+            const tersedia = (res.data || []).filter(b => b.status === 'Tersedia');
+
+            select.innerHTML = tersedia.length === 0
+                ? '<option value="">-- Tidak ada barang tersedia --</option>'
+                : '<option value="">-- Pilih Barang --</option>' +
+                  tersedia.map(b => `<option value="${b.id}">${b.id} - ${b.nama} (${b.ruang})</option>`).join('');
+
+            document.getElementById('inputPinjamTgl').value = new Date().toISOString().split('T')[0];
+            window.bsModals.modalPinjamBarang.show();
+        }
+
+        async function prosesSimpanPinjam() {
+            const barangId = document.getElementById('inputPinjamBarangId').value;
+            const peminjam = document.getElementById('inputPinjamNama').value.trim();
+            const tglPinjam = document.getElementById('inputPinjamTgl').value;
+            const tglEstimasi = document.getElementById('inputPinjamEstimasi').value;
+            const catatan = document.getElementById('inputPinjamCatatan').value.trim();
+
+            if (!barangId || !peminjam || !tglPinjam) {
+                return customAlert('Harap pilih barang, isi nama peminjam, dan tentukan tanggal pinjam!');
+            }
+
+            const res = await apiRequest('pinjamBarang', { barangId, peminjam, tglPinjam, tglEstimasi, catatan });
+            if (res.status === 'success') {
+                window.bsModals.modalPinjamBarang.hide();
+                customAlert(res.message);
+                await loadDataPeminjaman();
+                await loadDashboard();
+            } else {
+                customAlert(res.message);
+            }
+        }
+
+        function bukaModalKembalikanBarang(trxId) {
+            const trx = listTransaksiPeminjaman.find(t => t.id === trxId);
+            if (!trx) return;
+
+            document.getElementById('kembaliTrxId').value = trx.id;
+            document.getElementById('kembaliBarangId').value = trx.barangId;
+            document.getElementById('kembaliNamaBarang').textContent = trx.barangNama;
+            document.getElementById('kembaliKodeBarang').textContent = trx.barangId;
+            document.getElementById('kembaliNamaPeminjam').textContent = trx.peminjam;
+            document.getElementById('kembaliTglPinjam').textContent = trx.tglPinjam;
+            document.getElementById('kembaliTgl').value = new Date().toISOString().split('T')[0];
+            document.getElementById('kembaliKondisi').value = trx.kondisiAwal || 'Baik';
+            document.getElementById('kembaliCatatan').value = '';
+
+            window.bsModals.modalKembalikanBarang.show();
+        }
+
+        async function prosesSimpanPengembalian() {
+            const trxId = document.getElementById('kembaliTrxId').value;
+            const tglKembali = document.getElementById('kembaliTgl').value;
+            const kondisiKembali = document.getElementById('kembaliKondisi').value;
+            const catatan = document.getElementById('kembaliCatatan').value.trim();
+
+            if (!tglKembali) return customAlert('Tanggal pengembalian wajib diisi!');
+
+            const res = await apiRequest('kembalikanBarang', { trxId, tglKembali, kondisiKembali, catatan });
+            if (res.status === 'success') {
+                window.bsModals.modalKembalikanBarang.hide();
+                customAlert(res.message);
+                await loadDataPeminjaman();
+                await loadDashboard();
+            } else {
+                customAlert(res.message);
+            }
+        }
+
+        // =====================================================================
+        // 7. ADMIN, PENGATURAN, BACKUP & RESTORE
+        // =====================================================================
+        async function loadAdminData() {
+            const res = await apiRequest('getUsers');
+            if (res.status === 'success') {
+                document.getElementById('tableDataUser').innerHTML = res.data.map(u => `
+                    <tr>
+                        <td class="fw-semibold">${u.username}</td>
+                        <td><span class="badge bg-primary">${u.role.toUpperCase()}</span></td>
+                        <td><span class="badge bg-success">${u.status}</span></td>
+                        <td class="text-muted small">Akun Bawaan Sistem</td>
+                    </tr>
+                `).join('');
+            }
+        }
+
+        function previewConfigLogo(url) {
+            const img = document.getElementById('configLogoPreview');
+            if (url && url.trim()) {
+                img.src = url.trim();
+                img.style.display = 'inline-block';
+            } else {
+                img.style.display = 'none';
+            }
+        }
+
+        async function saveConfig() {
+            const payload = {
+                sekolah: document.getElementById('configSchoolName').value.trim() || 'SDIT GUNUNG JATI',
+                logoUrl: document.getElementById('configSchoolLogo').value.trim() || appConfig.logoUrl,
+                kepsek: document.getElementById('configKepsek').value.trim(),
+                nip: document.getElementById('configNip').value.trim(),
+                sarpras: document.getElementById('configSarpras').value.trim()
+            };
+
+            const res = await apiRequest('saveConfig', payload);
+            if (res.status === 'success') {
+                appConfig = payload;
+                document.getElementById('schoolNameSidebar').textContent = payload.sekolah;
+                document.getElementById('schoolLogoSidebar').src = payload.logoUrl;
+                document.getElementById('topbarAvatar').src = payload.logoUrl;
+                customAlert(res.message);
+            }
+        }
+
+        async function simpanDanHubungkanSupabase() {
+            const url = document.getElementById('inputSupabaseUrl').value.trim();
+            const key = document.getElementById('inputSupabaseKey').value.trim();
+
+            if (!url || !key) {
+                return customAlert('Harap masukkan Supabase Project URL dan Anon Public Key terlebih dahulu!');
+            }
+
+            try {
+                const testClient = window.supabase.createClient(url, key);
+                const { error } = await testClient.from('inv_config').select('id').limit(1);
+                if (error) {
+                    throw new Error('Koneksi berhasil, tetapi tabel belum dibuat atau akses ditolak: ' + error.message);
+                }
+
+                localStorage.setItem(SUPABASE_CFG_KEY, JSON.stringify({ url, key }));
+                supabaseClient = testClient;
+                updateCloudStatusUI(true);
+                await initializeApp();
+                customAlert('Berhasil terhubung ke Supabase! Mulai sekarang semua data otomatis terkirim ke database cloud.');
+            } catch (err) {
+                customAlert('Gagal menghubungkan Supabase: ' + err.message);
+            }
+        }
+
+        async function migrasiLokalKeSupabase() {
+            if (!supabaseClient) {
+                return customAlert('Hubungkan koneksi Supabase terlebih dahulu sebelum mengirim data lokal!');
+            }
+
+            const localData = getDB();
+            customConfirm(`Kirim ${localData.barang.length} barang dan ${localData.ruang.length} ruang dari penyimpanan lokal ke Supabase?`, async () => {
+                try {
+                    if (localData.ruang && localData.ruang.length > 0) {
+                        const { error: errRuang } = await supabaseClient.from('inv_ruang').upsert(localData.ruang);
+                        if (errRuang) throw new Error(errRuang.message);
+                    }
+
+                    if (localData.barang && localData.barang.length > 0) {
+                        const rows = localData.barang.map(b => ({
+                            id: b.id,
+                            nama: b.nama,
+                            merk: b.merk || '-',
+                            ukuran: b.ukuran || '-',
+                            bahan: b.bahan || '-',
+                            jumlah: String(b.jumlah || '1'),
+                            harga: Number(b.harga) || 0,
+                            tgl_beli: b.tglBeli || '',
+                            ruang: b.ruang || '',
+                            kode_lokasi: b.kodeLokasi || '',
+                            kategori: b.kategori || '',
+                            kondisi: b.kondisi || 'Baik',
+                            keterangan: b.keterangan || '-',
+                            status: b.status || 'Tersedia',
+                            tgl: b.tgl || formatTanggalIndo()
+                        }));
+                        const { error: errBrg } = await supabaseClient.from('inv_barang').upsert(rows);
+                        if (errBrg) throw new Error(errBrg.message);
+                    }
+
+                    await writeSupabaseLog('Sinkronisasi massal data lokal ke Supabase', currentUser.username);
+                    await loadDashboard();
+                    customAlert('Seluruh data lokal berhasil disinkronkan dan terkirim ke Supabase!');
+                } catch (err) {
+                    customAlert('Gagal mengirim data ke Supabase: ' + err.message);
+                }
+            });
+        }
+
+        function putuskanSupabase() {
+            customConfirm('Putuskan koneksi Supabase dan kembali ke mode penyimpanan lokal browser?', () => {
+                localStorage.removeItem(SUPABASE_CFG_KEY);
+                supabaseClient = null;
+                document.getElementById('inputSupabaseUrl').value = '';
+                document.getElementById('inputSupabaseKey').value = '';
+                updateCloudStatusUI(false);
+                customAlert('Koneksi Supabase diputuskan. Aplikasi kembali menggunakan penyimpanan lokal.');
+            });
+        }
+
+        function backupDataSistem() {
+            try {
+                const db = getDB();
+                const dateStamp = new Date().toISOString().slice(0, 10);
+                const fileName = `Backup_Inventaris_SDIT_Gunung_Jati_${dateStamp}.json`;
+                const blob = new Blob([JSON.stringify(db, null, 2)], { type: 'application/json' });
+                const url = URL.createObjectURL(blob);
+                const a = document.createElement('a');
+                a.href = url;
+                a.download = fileName;
+                document.body.appendChild(a);
+                a.click();
+                document.body.removeChild(a);
+                URL.revokeObjectURL(url);
+                customAlert(`File cadangan "${fileName}" berhasil diunduh.`);
+            } catch (e) {
+                customAlert('Gagal membuat file backup: ' + e.message);
+            }
+        }
+
+        function prosesRestoreFile(event) {
+            const file = event.target.files[0];
+            if (!file) return;
+
+            const reader = new FileReader();
+            reader.onload = function (e) {
+                try {
+                    const parsed = JSON.parse(e.target.result);
+                    if (!parsed || !Array.isArray(parsed.barang)) {
+                        throw new Error('Format file backup tidak valid.');
+                    }
+                    customConfirm(`Pulihkan data dari "${file.name}"? Data saat ini akan ditimpa.`, async () => {
+                        saveDB(parsed);
+                        await initializeApp();
+                        customAlert('Data inventaris berhasil dipulihkan!');
+                    });
+                } catch (err) {
+                    customAlert('Gagal memulihkan file: ' + err.message);
+                } finally {
+                    event.target.value = '';
+                }
+            };
+            reader.readAsText(file);
+        }
+
+        function konfirmasiHapusSemuaBarang() {
+            customConfirm('PERINGATAN: Hapus SELURUH data barang inventaris? Tindakan ini tidak bisa dibatalkan.', async () => {
+                const res = await apiRequest('clearAllBarang');
+                if (res.status === 'success') {
+                    customAlert(res.message);
+                    await loadDashboard();
+                }
+            });
+        }
+
+        // =====================================================================
+        // 8. LAPORAN & GENERATOR PDF (jsPDF + AutoTable + JsBarcode)
+        // =====================================================================
+        async function populateLaporanRuangSelect() {
+            const res = await apiRequest('getRuang');
+            const select = document.getElementById('filterRuangLaporan');
+            if (res.status === 'success') {
+                select.innerHTML = '<option value="semua">Semua Ruangan (Seluruh Sekolah)</option>' +
+                    res.data.map(r => `<option value="${r.nama}">${r.nama} (${r.id})</option>`).join('');
+            }
+        }
+
+        function toggleFilterPeriodeInputs() {
+            const tipe = document.getElementById('filterPeriodeTipe').value;
+            document.getElementById('filterSectionBulan').classList.toggle('hidden', tipe !== 'bulan');
+            document.getElementById('filterSectionSemester').classList.toggle('hidden', tipe !== 'semester');
+            document.getElementById('filterSectionTahun').classList.toggle('hidden', tipe !== 'tahun');
+        }
+
+        function extractDateObject(item) {
+            if (item.tglBeli && item.tglBeli.includes('-')) {
+                const p = item.tglBeli.split('-');
+                if (p.length === 3) return new Date(parseInt(p[0]), parseInt(p[1]) - 1, parseInt(p[2]));
+            }
+            return new Date();
+        }
+
+        function prosesCetakLaporan() {
+            const tipe = document.getElementById('filterPeriodeTipe').value;
+            const cakupan = document.getElementById('filterCakupanData').value;
+            const ruang = document.getElementById('filterRuangLaporan').value;
+            const options = { tipe, cakupan, ruang };
+
+            if (tipe === 'bulan') {
+                options.bulan = parseInt(document.getElementById('filterBulan').value);
+                options.tahun = parseInt(document.getElementById('filterTahunBulan').value);
+            } else if (tipe === 'semester') {
+                options.semester = parseInt(document.getElementById('filterSemester').value);
+                options.tahun = parseInt(document.getElementById('filterTahunSemester').value);
+            } else if (tipe === 'tahun') {
+                options.tahun = parseInt(document.getElementById('filterTahun').value);
+            }
+
+            generateLaporanPDF(options);
+        }
+
+        function createKopSurat(doc) {
+            const pageWidth = doc.internal.pageSize.getWidth();
+            const centerX = pageWidth / 2;
+
+            doc.setFont("helvetica", "bold");
+            doc.setFontSize(13);
+            doc.text("YAYASAN PENDIDIKAN ISLAM GUNUNG JATI", centerX, 14, { align: "center" });
+            doc.setFontSize(17);
+            doc.text((appConfig.sekolah || "SDIT GUNUNG JATI").toUpperCase(), centerX, 22, { align: "center" });
+
+            doc.setFont("helvetica", "normal");
+            doc.setFontSize(9.5);
+            doc.text("Jl. Pendidikan No. 1, Kec. Tangerang, Kota Tangerang, Banten", centerX, 28, { align: "center" });
+            doc.text("Telepon: (021) 1234567 | Email: info@sditgunungjati.sch.id", centerX, 33, { align: "center" });
+
+            doc.setLineWidth(0.9);
+            doc.line(15, 37, pageWidth - 15, 37);
+            doc.setLineWidth(0.4);
+            doc.line(15, 38.8, pageWidth - 15, 38.8);
+        }
+
+        function createSignature(doc, yPos) {
+            const pageWidth = doc.internal.pageSize.getWidth();
+            const today = new Date().toLocaleDateString('id-ID', { day: '2-digit', month: 'long', year: 'numeric' });
+
+            const leftX = 25;
+            doc.setFont("helvetica", "normal");
+            doc.setFontSize(10);
+            doc.text("Mengetahui,", leftX, yPos);
+            doc.text("Koordinator Sarpras,", leftX, yPos + 5);
+            doc.setFont("helvetica", "bold");
+            doc.text(appConfig.sarpras || "Ahmad Yani, S.Pd", leftX, yPos + 27);
+            doc.setFont("helvetica", "normal");
+            doc.text("NIP. -", leftX, yPos + 32);
+
+            const rightX = pageWidth - 80;
+            doc.text(`Tangerang, ${today}`, rightX, yPos);
+            doc.text("Kepala Sekolah,", rightX, yPos + 5);
+            doc.setFont("helvetica", "bold");
+            doc.text(appConfig.kepsek || "Dr. Budi Santoso, M.Pd", rightX, yPos + 27);
+            doc.setFont("helvetica", "normal");
+            doc.text(`NIP. ${appConfig.nip || "-"}`, rightX, yPos + 32);
+        }
+
+        async function generateLaporanPDF(filterOpts) {
+            const [resBarang, resRuang] = await Promise.all([apiRequest('getBarang'), apiRequest('getRuang')]);
+            const dataRuangList = resRuang.data || [];
+            let dataFiltered = filterOpts.customList ? [...filterOpts.customList] : [...(resBarang.data || [])];
+
+            let namaRuangText = "SEMUA RUANGAN";
+            let kodeLokasiText = "SEMUA";
+
+            if (filterOpts.ruang && filterOpts.ruang !== 'semua') {
+                if (!filterOpts.customList) {
+                    dataFiltered = dataFiltered.filter(i => i.ruang === filterOpts.ruang);
+                }
+                namaRuangText = filterOpts.ruang;
+                const found = dataRuangList.find(r => r.nama === filterOpts.ruang);
+                if (found) kodeLokasiText = found.id;
+            }
+
+            if (filterOpts.cakupan === 'pengadaan') {
+                dataFiltered = dataFiltered.filter(item => {
+                    const d = extractDateObject(item);
+                    if (filterOpts.tipe === 'bulan') return (d.getMonth() + 1) === filterOpts.bulan && d.getFullYear() === filterOpts.tahun;
+                    if (filterOpts.tipe === 'semester') {
+                        const m = d.getMonth() + 1;
+                        return (filterOpts.semester === 1 ? m >= 7 : m <= 6) && d.getFullYear() === filterOpts.tahun;
+                    }
+                    if (filterOpts.tipe === 'tahun') return d.getFullYear() === filterOpts.tahun;
+                    return true;
+                });
+            }
+
+            if (dataFiltered.length === 0) {
+                return customAlert('Tidak ada data barang yang sesuai untuk dicetak.');
+            }
+
+            const { jsPDF } = window.jspdf;
+            const doc = new jsPDF({ orientation: 'landscape', unit: 'mm', format: 'a4' });
+            const pageWidth = doc.internal.pageSize.getWidth();
+            const pageHeight = doc.internal.pageSize.getHeight();
+
+            createKopSurat(doc);
+
+            doc.setFont("helvetica", "bold");
+            doc.setFontSize(11);
+            doc.text("KARTU INVENTARIS RUANGAN (KIR) & REKAPITULASI ASET", pageWidth / 2, 46, { align: "center" });
+
+            doc.setFontSize(9.5);
+            doc.text("UNIT", 15, 53);
+            doc.text(`: ${(appConfig.sekolah || 'SDIT GUNUNG JATI').toUpperCase()}`, 40, 53);
+            doc.text("RUANGAN", 15, 58.5);
+            doc.text(`: ${namaRuangText.toUpperCase()}`, 40, 58.5);
+            doc.text("KODE LOKASI", pageWidth - 75, 58.5);
+            doc.text(`: ${kodeLokasiText.toUpperCase()}`, pageWidth - 40, 58.5);
+
+            const tableHead = [
+                [
+                    { content: 'No', rowSpan: 2, styles: { halign: 'center', valign: 'middle' } },
+                    { content: 'Kode Barang', rowSpan: 2, styles: { halign: 'center', valign: 'middle' } },
+                    { content: 'Nama Barang', rowSpan: 2, styles: { halign: 'center', valign: 'middle' } },
+                    { content: 'Merk', rowSpan: 2, styles: { halign: 'center', valign: 'middle' } },
+                    { content: 'Ukuran', rowSpan: 2, styles: { halign: 'center', valign: 'middle' } },
+                    { content: 'Bahan', rowSpan: 2, styles: { halign: 'center', valign: 'middle' } },
+                    { content: 'Tahun\nBeli', rowSpan: 2, styles: { halign: 'center', valign: 'middle' } },
+                    { content: 'Harga Satuan', rowSpan: 2, styles: { halign: 'center', valign: 'middle' } },
+                    { content: 'Kondisi Barang', colSpan: 3, styles: { halign: 'center', valign: 'middle' } },
+                    { content: 'Jml', rowSpan: 2, styles: { halign: 'center', valign: 'middle' } },
+                    { content: 'Keterangan', rowSpan: 2, styles: { halign: 'center', valign: 'middle' } }
+                ],
+                [
+                    { content: 'Baik', styles: { halign: 'center', valign: 'middle' } },
+                    { content: 'Rusak\nRingan', styles: { halign: 'center', valign: 'middle' } },
+                    { content: 'Rusak\nSedang', styles: { halign: 'center', valign: 'middle' } }
+                ]
+            ];
+
+            const tableRows = dataFiltered.map((item, idx) => {
+                const tahun = item.tglBeli ? item.tglBeli.split('-')[0] : '-';
+                const harga = item.harga > 0 ? new Intl.NumberFormat('id-ID', { style: 'currency', currency: 'IDR', maximumFractionDigits: 0 }).format(item.harga) : '-';
+                return [
+                    idx + 1,
+                    item.id,
+                    item.nama,
+                    item.merk !== '-' ? item.merk : '',
+                    item.ukuran !== '-' ? item.ukuran : '',
+                    item.bahan !== '-' ? item.bahan : '',
+                    tahun,
+                    harga,
+                    item.kondisi === 'Baik' ? 'V' : '',
+                    item.kondisi === 'Rusak Ringan' ? 'V' : '',
+                    item.kondisi === 'Rusak Sedang' ? 'V' : '',
+                    item.jumlah || '1',
+                    item.keterangan !== '-' ? item.keterangan : ''
+                ];
+            });
+
+            doc.autoTable({
+                startY: 62,
+                head: tableHead,
+                body: tableRows,
+                theme: 'grid',
+                margin: { left: 15, right: 15, bottom: 25 },
+                headStyles: {
+                    fillColor: [30, 41, 59],
+                    textColor: [255, 255, 255],
+                    fontSize: 8,
+                    halign: 'center',
+                    valign: 'middle'
+                },
+                bodyStyles: {
+                    fontSize: 7.5,
+                    textColor: [15, 23, 42],
+                    valign: 'middle'
+                },
+                columnStyles: {
+                    0: { halign: 'center', cellWidth: 10 },
+                    1: { halign: 'center', cellWidth: 22 },
+                    2: { cellWidth: 44 },
+                    6: { halign: 'center', cellWidth: 16 },
+                    7: { halign: 'right', cellWidth: 28 },
+                    8: { halign: 'center', cellWidth: 13 },
+                    9: { halign: 'center', cellWidth: 15 },
+                    10: { halign: 'center', cellWidth: 15 },
+                    11: { halign: 'center', cellWidth: 13 }
+                }
+            });
+
+            let sigY = (doc.lastAutoTable.finalY || 62) + 10;
+            if (sigY + 40 > pageHeight - 15) {
+                doc.addPage();
+                sigY = 25;
+            }
+            createSignature(doc, sigY);
+
+            JsBarcode("#barcodeCanvas", "INV-SDIT-" + Date.now(), { format: "CODE128", displayValue: false, width: 1.5, height: 35 });
+            const barcodeImg = document.getElementById("barcodeCanvas").toDataURL("image/jpeg");
+            doc.addImage(barcodeImg, 'JPEG', 15, pageHeight - 20, 35, 9);
+
+            const totalPages = doc.internal.getNumberOfPages();
+            for (let i = 1; i <= totalPages; i++) {
+                doc.setPage(i);
+                doc.setFontSize(8);
+                doc.setTextColor(100);
+                doc.text(`Sistem Inventaris Sekolah • ${appConfig.sekolah}`, 15, pageHeight - 6);
+                doc.text(`Halaman ${i} dari ${totalPages}`, pageWidth - 15, pageHeight - 6, { align: "right" });
+            }
+
+            doc.save(`Laporan_Inventaris_${namaRuangText.replace(/\s+/g, '_')}.pdf`);
+        }
+
+        async function cetakLaporanRuangPDF() {
+            const [resRuang, resBarang] = await Promise.all([apiRequest('getRuang'), apiRequest('getBarang')]);
+            const ruangList = resRuang.data || [];
+            const barangList = resBarang.data || [];
+
+            if (ruangList.length === 0) {
+                return customAlert('Belum ada data ruangan untuk dicetak.');
+            }
+
+            const { jsPDF } = window.jspdf;
+            const doc = new jsPDF({ orientation: 'portrait', unit: 'mm', format: 'a4' });
+            const pageWidth = doc.internal.pageSize.getWidth();
+
+            createKopSurat(doc);
+
+            doc.setFont("helvetica", "bold");
+            doc.setFontSize(12);
+            doc.text("DAFTAR RUANGAN & REKAPITULASI ASET PER LOKASI", pageWidth / 2, 48, { align: "center" });
+
+            const rows = ruangList.map((r, idx) => {
+                const itemsInRoom = barangList.filter(b => b.ruang === r.nama);
+                const totalUnit = itemsInRoom.reduce((sum, item) => sum + (parseInt(item.jumlah) || 1), 0);
+                return [idx + 1, r.id, r.nama, `${itemsInRoom.length} Jenis`, `${totalUnit} Unit`];
+            });
+
+            doc.autoTable({
+                startY: 54,
+                head: [['No', 'Kode Lokasi', 'Nama Ruangan', 'Jenis Barang', 'Total Unit']],
+                body: rows,
+                theme: 'grid',
+                margin: { left: 15, right: 15 },
+                headStyles: { fillColor: [30, 41, 59], halign: 'center' },
+                columnStyles: {
+                    0: { halign: 'center', cellWidth: 14 },
+                    1: { halign: 'center', cellWidth: 32 },
+                    3: { halign: 'center', cellWidth: 32 },
+                    4: { halign: 'center', cellWidth: 32 }
+                }
+            });
+
+            createSignature(doc, (doc.lastAutoTable.finalY || 60) + 15);
+            doc.save('Daftar_Ruangan_SDIT_Gunung_Jati.pdf');
+        }
+
+        function cetakBuktiPeminjamanPDF(trxId) {
+            const trx = listTransaksiPeminjaman.find(t => t.id === trxId);
+            if (!trx) return customAlert('Data transaksi tidak ditemukan.');
+
+            const { jsPDF } = window.jspdf;
+            const doc = new jsPDF({ format: 'a5', unit: 'mm' });
+            const pageWidth = doc.internal.pageSize.getWidth();
+
+            doc.setFont("helvetica", "bold");
+            doc.setFontSize(13);
+            doc.text((appConfig.sekolah || 'SDIT GUNUNG JATI').toUpperCase(), pageWidth / 2, 14, { align: 'center' });
+            doc.setFontSize(10);
+            doc.text("BUKTI TRANSAKSI PEMINJAMAN ASET", pageWidth / 2, 20, { align: 'center' });
+            doc.line(12, 23, pageWidth - 12, 23);
+
+            doc.setFont("helvetica", "normal");
+            doc.setFontSize(9.5);
+            let y = 31;
+            const step = 6.5;
+
+            const fields = [
+                ['No. Transaksi', trx.id],
+                ['Nama Peminjam', trx.peminjam],
+                ['Kode Barang', trx.barangId],
+                ['Nama Barang', trx.barangNama],
+                ['Lokasi Asal', trx.barangRuang],
+                ['Tanggal Pinjam', trx.tglPinjam],
+                ['Status', trx.status.toUpperCase()]
+            ];
+
+            if (trx.status === 'Dikembalikan') {
+                fields.push(['Tanggal Kembali', trx.tglKembali || '-']);
+                fields.push(['Kondisi Akhir', trx.kondisiKembali || '-']);
+            }
+            fields.push(['Catatan', trx.catatan || '-']);
+
+            fields.forEach(([label, val]) => {
+                doc.text(label, 14, y);
+                doc.text(`: ${val}`, 50, y);
+                y += step;
+            });
+
+            JsBarcode("#barcodeCanvas", trx.id, { format: "CODE128", displayValue: true, fontSize: 10, width: 1.5, height: 35 });
+            const barcodeData = document.getElementById("barcodeCanvas").toDataURL("image/jpeg");
+            doc.addImage(barcodeData, 'JPEG', 14, y + 8, 45, 16);
+
+            const todayStr = new Date().toLocaleDateString('id-ID', { day: '2-digit', month: 'long', year: 'numeric' });
+            doc.text(`Tangerang, ${todayStr}`, pageWidth - 55, y + 8);
+            doc.text("Petugas Inventaris,", pageWidth - 55, y + 13);
+            doc.setFont("helvetica", "bold");
+            doc.text((currentUser ? currentUser.username : 'ADMIN').toUpperCase(), pageWidth - 55, y + 32);
+
+            doc.save(`Bukti_${trx.id}.pdf`);
+        }
+    </script>
+</body>
+</html>
