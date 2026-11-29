@@ -16,8 +16,6 @@
     <script src="https://cdnjs.cloudflare.com/ajax/libs/jspdf-autotable/3.5.28/jspdf.plugin.autotable.min.js"></script>
     <!-- JsBarcode untuk Barcode Dokumen -->
     <script src="https://cdn.jsdelivr.net/npm/jsbarcode@3.11.5/dist/JsBarcode.all.min.js"></script>
-    <!-- Supabase JS SDK v2 -->
-    <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
 
     <style>
         /* Variabel Desain Platinum & Glassmorphism */
@@ -382,7 +380,7 @@
                 </div>
                 <div class="user-profile d-flex align-items-center gap-2">
                     <span id="cloudStatusBadge" class="badge bg-secondary-subtle text-secondary border me-2 d-none d-md-inline-flex align-items-center gap-1" title="Status Penyimpanan Database">
-                        <i class="fas fa-hard-drive"></i> Mode Lokal
+                        <i class="fas fa-database"></i> Penyimpanan Sesi
                     </span>
                     <div class="text-end">
                         <div class="fw-bold small lh-1" id="topbarUsername">Admin User</div>
@@ -784,33 +782,27 @@
                 <div id="page-pengaturan" class="page-content hidden fade-in">
                     <h4 class="fw-bold mb-4"><i class="fas fa-sliders me-2 text-primary"></i> Pengaturan Sistem</h4>
 
-                    <!-- Panel Koneksi Database Cloud Supabase -->
-                    <div class="glass-panel p-4 mb-4 border border-primary border-opacity-25">
+                    <!-- Panel Koneksi Database Cloud Firebase Firestore -->
+                    <div class="glass-panel p-4 mb-4 border border-warning border-opacity-50">
                         <div class="d-flex flex-wrap justify-content-between align-items-center mb-2 gap-2">
-                            <h5 class="fw-bold mb-0"><i class="fas fa-cloud me-2 text-primary"></i> Koneksi Database Cloud (Supabase)</h5>
-                            <span id="supabasePanelStatus" class="badge bg-secondary">Belum Terhubung (Mode Lokal)</span>
+                            <h5 class="fw-bold mb-0"><i class="fas fa-fire me-2 text-warning"></i> Koneksi Database Cloud (Firebase Firestore)</h5>
+                            <span id="firebasePanelStatus" class="badge bg-secondary">Belum Terhubung (Mode Demo)</span>
                         </div>
                         <p class="text-muted small mb-3">
-                            Masukkan <strong>Project URL</strong> dan <strong>Anon Public Key</strong> dari dashboard Supabase Anda (Menu <em>Project Settings &rarr; API</em>) agar setiap penambahan, perubahan, atau peminjaman data langsung tersimpan ke cloud.
+                            Tempelkan konfigurasi <strong>firebaseConfig</strong> (JSON) dari konsol proyek Firebase Anda (<em>Project Settings &rarr; General &rarr; Your apps</em>) agar seluruh data barang, ruang, dan peminjaman tersimpan otomatis ke <strong>Cloud Firestore</strong>.
                         </p>
-                        <div class="row g-3">
-                            <div class="col-md-6">
-                                <label class="form-label small fw-semibold">Supabase Project URL <span class="text-danger">*</span></label>
-                                <input type="url" class="form-control rounded-3" id="inputSupabaseUrl" placeholder="https://xxxxxxxxxxxx.supabase.co">
-                            </div>
-                            <div class="col-md-6">
-                                <label class="form-label small fw-semibold">Supabase Anon Public Key <span class="text-danger">*</span></label>
-                                <input type="password" class="form-control rounded-3" id="inputSupabaseKey" placeholder="eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9...">
-                            </div>
+                        <div class="mb-3">
+                            <label class="form-label small fw-semibold">Konfigurasi Firebase (JSON / Objek firebaseConfig) <span class="text-danger">*</span></label>
+                            <textarea class="form-control font-monospace small rounded-3" id="inputFirebaseConfig" rows="5" placeholder='{"apiKey": "AIzaSy...", "authDomain": "proyek-anda.firebaseapp.com", "projectId": "proyek-anda", "storageBucket": "proyek-anda.appspot.com", "messagingSenderId": "123456", "appId": "1:123456:web:abc"}'></textarea>
                         </div>
-                        <div class="d-flex flex-wrap gap-2 mt-3">
-                            <button type="button" class="btn btn-primary btn-sm px-3 py-2 fw-semibold rounded-3" onclick="simpanDanHubungkanSupabase()">
-                                <i class="fas fa-plug me-1"></i> Simpan & Hubungkan Supabase
+                        <div class="d-flex flex-wrap gap-2">
+                            <button type="button" class="btn btn-warning text-dark btn-sm px-3 py-2 fw-semibold rounded-3" onclick="simpanDanHubungkanFirebase()">
+                                <i class="fas fa-plug me-1"></i> Simpan & Hubungkan Firebase
                             </button>
-                            <button type="button" class="btn btn-outline-success btn-sm px-3 py-2 fw-semibold rounded-3" onclick="migrasiLokalKeSupabase()">
-                                <i class="fas fa-cloud-arrow-up me-1"></i> Kirim Semua Data Lokal ke Supabase
+                            <button type="button" class="btn btn-outline-success btn-sm px-3 py-2 fw-semibold rounded-3" onclick="migrasiLokalKeFirebase()">
+                                <i class="fas fa-cloud-arrow-up me-1"></i> Unggah Data Awal ke Firestore
                             </button>
-                            <button type="button" class="btn btn-outline-danger btn-sm px-3 py-2 fw-semibold rounded-3" onclick="putuskanSupabase()">
+                            <button type="button" class="btn btn-outline-danger btn-sm px-3 py-2 fw-semibold rounded-3" onclick="putuskanFirebase()">
                                 <i class="fas fa-link-slash me-1"></i> Putuskan Koneksi
                             </button>
                         </div>
@@ -1147,60 +1139,21 @@
     <!-- Bootstrap JS -->
     <script src="https://cdn.jsdelivr.net/npm/bootstrap@5.3.0/dist/js/bootstrap.bundle.min.js"></script>
 
-    <script>
+    <script type="module">
+        import { initializeApp as initFirebaseApp } from "https://www.gstatic.com/firebasejs/11.6.1/firebase-app.js";
+        import { getAuth, signInAnonymously, signInWithCustomToken } from "https://www.gstatic.com/firebasejs/11.6.1/firebase-auth.js";
+        import { getFirestore, doc, setDoc, getDoc, collection, getDocs, deleteDoc, writeBatch } from "https://www.gstatic.com/firebasejs/11.6.1/firebase-firestore.js";
+
         // =====================================================================
-        // 1. DATABASE LOKAL & INTEGRASI CLOUD SUPABASE
+        // 1. STATE IN-MEMORY & INTEGRASI FIREBASE CLOUD FIRESTORE
         // =====================================================================
-        const STORAGE_KEY = 'sdit_gunung_jati_inv_v2';
-        const SUPABASE_CFG_KEY = 'sdit_supabase_creds_v1';
-        let supabaseClient = null;
+        let firestoreDb = null;
+        let firebaseAuth = null;
+        let isCloudConnected = false;
+        let currentAppId = typeof __app_id !== 'undefined' ? __app_id : 'sdit-gunung-jati-inv';
 
-        function initSupabaseFromStorage() {
-            try {
-                const raw = localStorage.getItem(SUPABASE_CFG_KEY);
-                if (!raw) {
-                    supabaseClient = null;
-                    updateCloudStatusUI(false);
-                    return false;
-                }
-                const creds = JSON.parse(raw);
-                if (creds && creds.url && creds.key && window.supabase) {
-                    supabaseClient = window.supabase.createClient(creds.url, creds.key);
-                    updateCloudStatusUI(true);
-                    return true;
-                }
-            } catch (e) {
-                console.error('Gagal menginisialisasi Supabase:', e);
-            }
-            supabaseClient = null;
-            updateCloudStatusUI(false);
-            return false;
-        }
-
-        function updateCloudStatusUI(isConnected) {
-            const topBadge = document.getElementById('cloudStatusBadge');
-            const panelBadge = document.getElementById('supabasePanelStatus');
-            if (topBadge) {
-                if (isConnected) {
-                    topBadge.className = 'badge bg-success-subtle text-success border border-success border-opacity-25 me-2 d-none d-md-inline-flex align-items-center gap-1';
-                    topBadge.innerHTML = '<i class="fas fa-cloud"></i> Supabase Cloud Aktif';
-                } else {
-                    topBadge.className = 'badge bg-secondary-subtle text-secondary border me-2 d-none d-md-inline-flex align-items-center gap-1';
-                    topBadge.innerHTML = '<i class="fas fa-hard-drive"></i> Mode Lokal';
-                }
-            }
-            if (panelBadge) {
-                if (isConnected) {
-                    panelBadge.className = 'badge bg-success';
-                    panelBadge.textContent = 'Terhubung ke Supabase Cloud';
-                } else {
-                    panelBadge.className = 'badge bg-secondary';
-                    panelBadge.textContent = 'Belum Terhubung (Mode Lokal)';
-                }
-            }
-        }
-
-        const defaultDatabase = {
+        // State memori bawaan (tanpa localStorage) agar langsung berjalan mulus di Preview
+        let memoryDatabase = {
             config: {
                 sekolah: "SDIT GUNUNG JATI",
                 kepsek: "Dr. Budi Santoso, M.Pd",
@@ -1228,94 +1181,125 @@
             ],
             peminjaman: [],
             log: [
-                { tgl: "11-Okt-2026", aktivitas: "Inisialisasi basis data inventaris sekolah", user: "system" }
+                { id: "LOG-1", tgl: "11-Okt-2026", aktivitas: "Sistem siap digunakan (Mode Pratinjau & Cloud Firestore)", user: "system" }
             ]
         };
 
-        if (!localStorage.getItem(STORAGE_KEY)) {
-            localStorage.setItem(STORAGE_KEY, JSON.stringify(defaultDatabase));
+        function updateCloudStatusUI(connected) {
+            isCloudConnected = connected;
+            const topBadge = document.getElementById('cloudStatusBadge');
+            const panelBadge = document.getElementById('firebasePanelStatus');
+            if (topBadge) {
+                if (connected) {
+                    topBadge.className = 'badge bg-warning-subtle text-dark border border-warning me-2 d-none d-md-inline-flex align-items-center gap-1';
+                    topBadge.innerHTML = '<i class="fas fa-fire text-warning"></i> Firebase Cloud Aktif';
+                } else {
+                    topBadge.className = 'badge bg-secondary-subtle text-secondary border me-2 d-none d-md-inline-flex align-items-center gap-1';
+                    topBadge.innerHTML = '<i class="fas fa-database"></i> Penyimpanan Sesi';
+                }
+            }
+            if (panelBadge) {
+                if (connected) {
+                    panelBadge.className = 'badge bg-success';
+                    panelBadge.textContent = 'Terhubung ke Firebase Firestore';
+                } else {
+                    panelBadge.className = 'badge bg-secondary';
+                    panelBadge.textContent = 'Belum Terhubung (Mode Demo)';
+                }
+            }
         }
-        initSupabaseFromStorage();
 
-        function getDB() {
-            return JSON.parse(localStorage.getItem(STORAGE_KEY));
+        async function connectFirebaseInstance(configObj) {
+            const appName = 'sdit-inv-' + Date.now();
+            const fbApp = initFirebaseApp(configObj, appName);
+            const auth = getAuth(fbApp);
+            if (typeof __initial_auth_token !== 'undefined' && __initial_auth_token) {
+                await signInWithCustomToken(auth, __initial_auth_token);
+            } else {
+                await signInAnonymously(auth);
+            }
+            if (!auth.currentUser) {
+                throw new Error('Autentikasi Firebase gagal.');
+            }
+            firebaseAuth = auth;
+            firestoreDb = getFirestore(fbApp);
+            updateCloudStatusUI(true);
         }
 
-        function saveDB(data) {
-            localStorage.setItem(STORAGE_KEY, JSON.stringify(data));
+        // Otomatis terhubung jika environment menyediakan __firebase_config
+        if (typeof __firebase_config !== 'undefined' && __firebase_config) {
+            try {
+                const envConfig = JSON.parse(__firebase_config);
+                connectFirebaseInstance(envConfig).catch(err => console.warn('Auto-connect Firebase dilewati:', err.message));
+            } catch (e) {
+                console.warn('Konfigurasi Firebase environment tidak valid.');
+            }
+        }
+
+        function getPublicCollection(colName) {
+            return collection(firestoreDb, 'artifacts', currentAppId, 'public', 'data', colName);
+        }
+
+        function getPublicDoc(colName, docId) {
+            return doc(firestoreDb, 'artifacts', currentAppId, 'public', 'data', colName, String(docId));
         }
 
         function formatTanggalIndo(dateObj = new Date()) {
             return dateObj.toLocaleDateString('id-ID', { day: '2-digit', month: 'short', year: 'numeric' }).replace(/ /g, '-');
         }
 
-        async function writeSupabaseLog(aktivitas, user) {
-            if (!supabaseClient) return;
-            await supabaseClient.from('inv_log').insert([{
+        async function writeFirestoreLog(aktivitas, user) {
+            if (!isCloudConnected || !firestoreDb || !firebaseAuth?.currentUser) return;
+            const logId = 'LOG-' + Date.now();
+            await setDoc(getPublicDoc('inv_log', logId), {
+                id: logId,
                 tgl: formatTanggalIndo(),
                 aktivitas,
-                user
-            }]);
+                user,
+                ts: Date.now()
+            });
         }
 
         async function apiRequest(action, payload = null) {
-            // JIKA SUPABASE TERHUBUNG, KIRIM DAN AMBIL DATA LANGSUNG DARI SUPABASE
-            if (supabaseClient) {
+            // MODE CLOUD FIREBASE FIRESTORE
+            if (isCloudConnected && firestoreDb && firebaseAuth?.currentUser) {
                 try {
                     let res = { status: 'success', data: null, message: '' };
                     switch (action) {
                         case 'login': {
-                            const { data, error } = await supabaseClient
-                                .from('inv_users')
-                                .select('*')
-                                .eq('username', payload.username)
-                                .eq('password', payload.password)
-                                .maybeSingle();
-                            if (error) throw new Error(error.message);
-                            if (!data) throw new Error('Username atau password tidak sesuai di Supabase!');
-                            res.data = { username: data.username, role: data.role };
+                            const snap = await getDocs(getPublicCollection('inv_users'));
+                            const users = snap.docs.map(d => d.data());
+                            const pool = users.length > 0 ? users : memoryDatabase.users;
+                            const found = pool.find(u => u.username === payload.username && u.password === payload.password);
+                            if (!found) throw new Error('Username atau password tidak sesuai!');
+                            res.data = { username: found.username, role: found.role };
                             break;
                         }
                         case 'getDashboard': {
-                            const [brgRes, logRes] = await Promise.all([
-                                supabaseClient.from('inv_barang').select('status, kondisi'),
-                                supabaseClient.from('inv_log').select('*').order('id', { ascending: false }).limit(8)
+                            const [brgSnap, logSnap] = await Promise.all([
+                                getDocs(getPublicCollection('inv_barang')),
+                                getDocs(getPublicCollection('inv_log'))
                             ]);
-                            if (brgRes.error) throw new Error(brgRes.error.message);
-                            const list = brgRes.data || [];
+                            const list = brgSnap.docs.map(d => d.data());
+                            const logs = logSnap.docs.map(d => d.data()).sort((a, b) => (b.ts || 0) - (a.ts || 0)).slice(0, 8);
                             res.data = {
                                 totalBarang: list.length,
                                 dipinjam: list.filter(b => b.status === 'Dipinjam').length,
                                 rusak: list.filter(b => b.kondisi && b.kondisi.includes('Rusak')).length,
-                                logs: logRes.data || []
+                                logs
                             };
                             break;
                         }
                         case 'getBarang': {
-                            const { data, error } = await supabaseClient.from('inv_barang').select('*').order('id', { ascending: true });
-                            if (error) throw new Error(error.message);
-                            res.data = (data || []).map(b => ({
-                                id: b.id,
-                                nama: b.nama,
-                                merk: b.merk || '-',
-                                ukuran: b.ukuran || '-',
-                                bahan: b.bahan || '-',
-                                jumlah: b.jumlah || '1',
-                                harga: Number(b.harga) || 0,
-                                tglBeli: b.tgl_beli || '',
-                                ruang: b.ruang || '',
-                                kodeLokasi: b.kode_lokasi || '',
-                                kategori: b.kategori || '',
-                                kondisi: b.kondisi || 'Baik',
-                                keterangan: b.keterangan || '-',
-                                status: b.status || 'Tersedia',
-                                tgl: b.tgl || ''
-                            }));
+                            const snap = await getDocs(getPublicCollection('inv_barang'));
+                            res.data = snap.docs.map(d => d.data()).sort((a, b) => String(a.id).localeCompare(String(b.id)));
                             break;
                         }
                         case 'addBarang': {
+                            const existing = await getDoc(getPublicDoc('inv_barang', payload.newId));
+                            if (existing.exists()) throw new Error(`Kode barang "${payload.newId}" sudah terdaftar di Firestore.`);
                             const today = formatTanggalIndo();
-                            const row = {
+                            const item = {
                                 id: payload.newId,
                                 nama: payload.nama,
                                 merk: payload.merk || '-',
@@ -1323,23 +1307,31 @@
                                 bahan: payload.bahan || '-',
                                 jumlah: String(payload.jumlah || '1'),
                                 harga: Number(payload.harga) || 0,
-                                tgl_beli: payload.tglBeli || '',
+                                tglBeli: payload.tglBeli || '',
                                 ruang: payload.ruang,
-                                kode_lokasi: payload.kodeLokasi || '',
+                                kodeLokasi: payload.kodeLokasi || '',
                                 kategori: payload.kategori,
                                 kondisi: payload.kondisi,
                                 keterangan: payload.keterangan || '-',
                                 status: 'Tersedia',
                                 tgl: today
                             };
-                            const { error } = await supabaseClient.from('inv_barang').insert([row]);
-                            if (error) throw new Error(error.message);
-                            await writeSupabaseLog(`Menambah barang baru: ${row.nama} (${row.id})`, currentUser.username);
-                            res.message = 'Barang berhasil terkirim & tersimpan di Supabase!';
+                            await setDoc(getPublicDoc('inv_barang', item.id), item);
+                            await writeFirestoreLog(`Menambah barang: ${item.nama} (${item.id})`, currentUser.username);
+                            res.message = 'Data barang berhasil terkirim ke Firebase Firestore!';
                             break;
                         }
                         case 'editBarang': {
-                            const row = {
+                            if (payload.newId !== payload.originalId) {
+                                const check = await getDoc(getPublicDoc('inv_barang', payload.newId));
+                                if (check.exists()) throw new Error(`Kode barang "${payload.newId}" sudah digunakan.`);
+                                await deleteDoc(getPublicDoc('inv_barang', payload.originalId));
+                            }
+                            const oldSnap = await getDoc(getPublicDoc('inv_barang', payload.originalId));
+                            const prevStatus = oldSnap.exists() ? oldSnap.data().status : 'Tersedia';
+                            const prevTgl = oldSnap.exists() ? oldSnap.data().tgl : formatTanggalIndo();
+
+                            const updated = {
                                 id: payload.newId,
                                 nama: payload.nama,
                                 merk: payload.merk || '-',
@@ -1347,157 +1339,134 @@
                                 bahan: payload.bahan || '-',
                                 jumlah: String(payload.jumlah || '1'),
                                 harga: Number(payload.harga) || 0,
-                                tgl_beli: payload.tglBeli || '',
+                                tglBeli: payload.tglBeli || '',
                                 ruang: payload.ruang,
-                                kode_lokasi: payload.kodeLokasi || '',
+                                kodeLokasi: payload.kodeLokasi || '',
                                 kategori: payload.kategori,
                                 kondisi: payload.kondisi,
-                                keterangan: payload.keterangan || '-'
+                                keterangan: payload.keterangan || '-',
+                                status: prevStatus,
+                                tgl: prevTgl
                             };
-                            const { error } = await supabaseClient.from('inv_barang').update(row).eq('id', payload.originalId);
-                            if (error) throw new Error(error.message);
-                            await writeSupabaseLog(`Memperbarui barang: ${payload.nama}`, currentUser.username);
-                            res.message = 'Perubahan data berhasil disimpan ke Supabase!';
+                            await setDoc(getPublicDoc('inv_barang', updated.id), updated);
+                            await writeFirestoreLog(`Memperbarui barang: ${updated.nama}`, currentUser.username);
+                            res.message = 'Perubahan data berhasil disimpan ke Firebase Firestore!';
                             break;
                         }
                         case 'deleteBarang': {
-                            const { error } = await supabaseClient.from('inv_barang').delete().eq('id', payload.id);
-                            if (error) throw new Error(error.message);
-                            await writeSupabaseLog(`Menghapus barang kode: ${payload.id}`, currentUser.username);
-                            res.message = 'Barang berhasil dihapus dari Supabase!';
+                            await deleteDoc(getPublicDoc('inv_barang', payload.id));
+                            await writeFirestoreLog(`Menghapus barang kode: ${payload.id}`, currentUser.username);
+                            res.message = 'Barang berhasil dihapus dari Firebase Firestore!';
                             break;
                         }
                         case 'clearAllBarang': {
-                            const { error } = await supabaseClient.from('inv_barang').delete().neq('id', '');
-                            if (error) throw new Error(error.message);
-                            await writeSupabaseLog('Mengosongkan seluruh data barang di cloud', currentUser.username);
-                            res.message = 'Seluruh data barang berhasil dihapus dari Supabase.';
+                            const snap = await getDocs(getPublicCollection('inv_barang'));
+                            const batch = writeBatch(firestoreDb);
+                            snap.docs.forEach(d => batch.delete(d.ref));
+                            await batch.commit();
+                            await writeFirestoreLog('Mengosongkan seluruh data barang di Firestore', currentUser.username);
+                            res.message = 'Seluruh data barang berhasil dihapus dari Firebase Firestore.';
                             break;
                         }
                         case 'getRuang': {
-                            const { data, error } = await supabaseClient.from('inv_ruang').select('*').order('id', { ascending: true });
-                            if (error) throw new Error(error.message);
-                            res.data = data || [];
+                            const snap = await getDocs(getPublicCollection('inv_ruang'));
+                            res.data = snap.docs.map(d => d.data()).sort((a, b) => String(a.id).localeCompare(String(b.id)));
                             break;
                         }
                         case 'addRuang': {
-                            const { error } = await supabaseClient.from('inv_ruang').insert([{ id: payload.newId, nama: payload.nama }]);
-                            if (error) throw new Error(error.message);
-                            await writeSupabaseLog(`Menambah ruang: ${payload.nama} (${payload.newId})`, currentUser.username);
-                            res.message = 'Data ruang berhasil tersimpan di Supabase!';
+                            const check = await getDoc(getPublicDoc('inv_ruang', payload.newId));
+                            if (check.exists()) throw new Error(`Kode lokasi "${payload.newId}" sudah ada.`);
+                            await setDoc(getPublicDoc('inv_ruang', payload.newId), { id: payload.newId, nama: payload.nama });
+                            await writeFirestoreLog(`Menambah ruang: ${payload.nama} (${payload.newId})`, currentUser.username);
+                            res.message = 'Data ruang berhasil tersimpan di Firebase Firestore!';
                             break;
                         }
                         case 'editRuang': {
-                            const { error } = await supabaseClient.from('inv_ruang').update({ id: payload.newId, nama: payload.nama }).eq('id', payload.originalId);
-                            if (error) throw new Error(error.message);
-                            res.message = 'Data ruang berhasil diperbarui di Supabase!';
+                            if (payload.newId !== payload.originalId) {
+                                await deleteDoc(getPublicDoc('inv_ruang', payload.originalId));
+                            }
+                            await setDoc(getPublicDoc('inv_ruang', payload.newId), { id: payload.newId, nama: payload.nama });
+                            res.message = 'Data ruang berhasil diperbarui di Firebase Firestore!';
                             break;
                         }
                         case 'deleteRuang': {
-                            const { error } = await supabaseClient.from('inv_ruang').delete().eq('id', payload.id);
-                            if (error) throw new Error(error.message);
-                            res.message = 'Data ruang berhasil dihapus dari Supabase!';
+                            await deleteDoc(getPublicDoc('inv_ruang', payload.id));
+                            res.message = 'Data ruang berhasil dihapus dari Firebase Firestore!';
                             break;
                         }
                         case 'getPeminjaman': {
-                            const { data, error } = await supabaseClient.from('inv_peminjaman').select('*').order('id', { ascending: false });
-                            if (error) throw new Error(error.message);
-                            res.data = (data || []).map(t => ({
-                                id: t.id,
-                                barangId: t.barang_id,
-                                barangNama: t.barang_nama,
-                                barangRuang: t.barang_ruang || '-',
-                                peminjam: t.peminjam,
-                                tglPinjam: t.tgl_pinjam,
-                                tglEstimasi: t.tgl_estimasi || '-',
-                                tglKembali: t.tgl_kembali,
-                                kondisiAwal: t.kondisi_awal,
-                                kondisiKembali: t.kondisi_kembali,
-                                catatan: t.catatan || '-',
-                                status: t.status
-                            }));
+                            const snap = await getDocs(getPublicCollection('inv_peminjaman'));
+                            res.data = snap.docs.map(d => d.data()).sort((a, b) => String(b.id).localeCompare(String(a.id)));
                             break;
                         }
                         case 'pinjamBarang': {
-                            const { data: brg, error: brgErr } = await supabaseClient.from('inv_barang').select('*').eq('id', payload.barangId).single();
-                            if (brgErr || !brg) throw new Error('Barang tidak ditemukan di Supabase.');
+                            const brgSnap = await getDoc(getPublicDoc('inv_barang', payload.barangId));
+                            if (!brgSnap.exists()) throw new Error('Barang tidak ditemukan di Firestore.');
+                            const brg = brgSnap.data();
                             if (brg.status === 'Dipinjam') throw new Error('Barang ini sedang dipinjam.');
 
                             const trxId = 'TRX-' + Date.now().toString().slice(-6);
-                            const { error: trxErr } = await supabaseClient.from('inv_peminjaman').insert([{
+                            const trx = {
                                 id: trxId,
-                                barang_id: brg.id,
-                                barang_nama: brg.nama,
-                                barang_ruang: brg.ruang || '-',
+                                barangId: brg.id,
+                                barangNama: brg.nama,
+                                barangRuang: brg.ruang || '-',
                                 peminjam: payload.peminjam,
-                                tgl_pinjam: payload.tglPinjam,
-                                tgl_estimasi: payload.tglEstimasi || '-',
-                                kondisi_awal: brg.kondisi,
+                                tglPinjam: payload.tglPinjam,
+                                tglEstimasi: payload.tglEstimasi || '-',
+                                tglKembali: null,
+                                kondisiAwal: brg.kondisi,
+                                kondisiKembali: null,
                                 catatan: payload.catatan || '-',
                                 status: 'Dipinjam'
-                            }]);
-                            if (trxErr) throw new Error(trxErr.message);
-
-                            await supabaseClient.from('inv_barang').update({ status: 'Dipinjam' }).eq('id', brg.id);
-                            await writeSupabaseLog(`${payload.peminjam} meminjam ${brg.nama}`, currentUser.username);
-                            res.message = 'Transaksi peminjaman berhasil dikirim ke Supabase!';
+                            };
+                            await setDoc(getPublicDoc('inv_peminjaman', trxId), trx);
+                            await setDoc(getPublicDoc('inv_barang', brg.id), { ...brg, status: 'Dipinjam' });
+                            await writeFirestoreLog(`${payload.peminjam} meminjam ${brg.nama}`, currentUser.username);
+                            res.data = trx;
+                            res.message = 'Transaksi peminjaman berhasil dikirim ke Firebase Firestore!';
                             break;
                         }
                         case 'kembalikanBarang': {
-                            const { data: trx, error: getErr } = await supabaseClient.from('inv_peminjaman').select('*').eq('id', payload.trxId).single();
-                            if (getErr || !trx) throw new Error('Transaksi tidak ditemukan.');
+                            const trxSnap = await getDoc(getPublicDoc('inv_peminjaman', payload.trxId));
+                            if (!trxSnap.exists()) throw new Error('Data transaksi tidak ditemukan.');
+                            const trx = trxSnap.data();
 
-                            const updatedNote = payload.catatan ? `${trx.catatan || ''} | Kembali: ${payload.catatan}` : trx.catatan;
-                            const { error: updTrxErr } = await supabaseClient.from('inv_peminjaman').update({
+                            const brgSnap = await getDoc(getPublicDoc('inv_barang', trx.barangId));
+                            if (brgSnap.exists()) {
+                                await setDoc(getPublicDoc('inv_barang', trx.barangId), {
+                                    ...brgSnap.data(),
+                                    status: 'Tersedia',
+                                    kondisi: payload.kondisiKembali
+                                });
+                            }
+
+                            const updatedTrx = {
+                                ...trx,
                                 status: 'Dikembalikan',
-                                tgl_kembali: payload.tglKembali,
-                                kondisi_kembali: payload.kondisiKembali,
-                                catatan: updatedNote
-                            }).eq('id', payload.trxId);
-                            if (updTrxErr) throw new Error(updTrxErr.message);
-
-                            await supabaseClient.from('inv_barang').update({
-                                status: 'Tersedia',
-                                kondisi: payload.kondisiKembali
-                            }).eq('id', trx.barang_id);
-
-                            await writeSupabaseLog(`${trx.peminjam} mengembalikan ${trx.barang_nama}`, currentUser.username);
-                            res.message = 'Pengembalian barang berhasil dikonfirmasi di Supabase!';
+                                tglKembali: payload.tglKembali,
+                                kondisiKembali: payload.kondisiKembali,
+                                catatan: payload.catatan ? `${trx.catatan || ''} | Kembali: ${payload.catatan}` : trx.catatan
+                            };
+                            await setDoc(getPublicDoc('inv_peminjaman', trx.id), updatedTrx);
+                            await writeFirestoreLog(`${trx.peminjam} mengembalikan ${trx.barangNama}`, currentUser.username);
+                            res.message = 'Pengembalian barang berhasil dikonfirmasi di Firebase Firestore!';
                             break;
                         }
                         case 'getUsers': {
-                            const { data, error } = await supabaseClient.from('inv_users').select('*');
-                            if (error) throw new Error(error.message);
-                            res.data = data || [];
+                            const snap = await getDocs(getPublicCollection('inv_users'));
+                            const users = snap.docs.map(d => d.data());
+                            res.data = users.length > 0 ? users : memoryDatabase.users;
                             break;
                         }
                         case 'getConfig': {
-                            const { data, error } = await supabaseClient.from('inv_config').select('*').eq('id', 'main').maybeSingle();
-                            if (error) throw new Error(error.message);
-                            if (data) {
-                                res.data = {
-                                    sekolah: data.sekolah,
-                                    kepsek: data.kepsek,
-                                    nip: data.nip,
-                                    sarpras: data.sarpras,
-                                    logoUrl: data.logo_url
-                                };
-                            } else {
-                                res.data = getDB().config;
-                            }
+                            const snap = await getDoc(getPublicDoc('inv_config', 'main'));
+                            res.data = snap.exists() ? snap.data() : memoryDatabase.config;
                             break;
                         }
                         case 'saveConfig': {
-                            const { error } = await supabaseClient.from('inv_config').upsert([{
-                                id: 'main',
-                                sekolah: payload.sekolah,
-                                kepsek: payload.kepsek,
-                                nip: payload.nip,
-                                sarpras: payload.sarpras,
-                                logo_url: payload.logoUrl
-                            }]);
-                            if (error) throw new Error(error.message);
-                            res.message = 'Konfigurasi sekolah berhasil disimpan ke Supabase!';
+                            await setDoc(getPublicDoc('inv_config', 'main'), payload);
+                            res.message = 'Konfigurasi sekolah berhasil disimpan ke Firebase Firestore!';
                             break;
                         }
                         default:
@@ -1505,15 +1474,15 @@
                     }
                     return res;
                 } catch (err) {
-                    return { status: 'error', message: 'Supabase Error: ' + err.message };
+                    return { status: 'error', message: 'Firebase Error: ' + err.message };
                 }
             }
 
-            // JIKA SUPABASE BELUM DIATUR, GUNAKAN PENYIMPANAN LOKAL SEBAGAI CADANGAN
+            // MODE PENYIMPANAN SESI IN-MEMORY (DEFAULT SAAT PREVIEW)
             return new Promise((resolve) => {
                 setTimeout(() => {
                     try {
-                        const db = getDB();
+                        const db = memoryDatabase;
                         let res = { status: 'success', data: null, message: '' };
 
                         switch (action) {
@@ -1560,7 +1529,6 @@
                                 };
                                 db.barang.push(item);
                                 db.log.unshift({ tgl: today, aktivitas: `Menambah barang baru: ${item.nama} (${item.id})`, user: currentUser.username });
-                                saveDB(db);
                                 res.message = 'Barang berhasil ditambahkan!';
                                 break;
                             }
@@ -1587,7 +1555,6 @@
                                     keterangan: payload.keterangan || '-'
                                 };
                                 db.log.unshift({ tgl: formatTanggalIndo(), aktivitas: `Memperbarui barang: ${payload.nama}`, user: currentUser.username });
-                                saveDB(db);
                                 res.message = 'Perubahan data barang berhasil disimpan!';
                                 break;
                             }
@@ -1596,7 +1563,6 @@
                                 if (idx === -1) throw new Error('Barang tidak ditemukan.');
                                 const removed = db.barang.splice(idx, 1)[0];
                                 db.log.unshift({ tgl: formatTanggalIndo(), aktivitas: `Menghapus barang: ${removed.nama} (${removed.id})`, user: currentUser.username });
-                                saveDB(db);
                                 res.message = 'Barang berhasil dihapus!';
                                 break;
                             }
@@ -1604,7 +1570,6 @@
                                 const count = db.barang.length;
                                 db.barang = [];
                                 db.log.unshift({ tgl: formatTanggalIndo(), aktivitas: `Mengosongkan seluruh data barang (${count} item)`, user: currentUser.username });
-                                saveDB(db);
                                 res.message = `Seluruh data (${count} barang) berhasil dihapus.`;
                                 break;
                             }
@@ -1618,7 +1583,6 @@
                                 }
                                 db.ruang.push({ id: payload.newId, nama: payload.nama });
                                 db.log.unshift({ tgl: formatTanggalIndo(), aktivitas: `Menambah ruang: ${payload.nama} (${payload.newId})`, user: currentUser.username });
-                                saveDB(db);
                                 res.message = 'Data ruang berhasil ditambahkan!';
                                 break;
                             }
@@ -1629,7 +1593,6 @@
                                     throw new Error(`Kode lokasi "${payload.newId}" sudah dipakai.`);
                                 }
                                 db.ruang[idx] = { id: payload.newId, nama: payload.nama };
-                                saveDB(db);
                                 res.message = 'Data ruang berhasil diperbarui!';
                                 break;
                             }
@@ -1637,7 +1600,6 @@
                                 const idx = db.ruang.findIndex(r => r.id === payload.id);
                                 if (idx === -1) throw new Error('Ruang tidak ditemukan.');
                                 db.ruang.splice(idx, 1);
-                                saveDB(db);
                                 res.message = 'Data ruang berhasil dihapus!';
                                 break;
                             }
@@ -1667,7 +1629,6 @@
                                 };
                                 db.peminjaman.unshift(trx);
                                 db.log.unshift({ tgl: formatTanggalIndo(), aktivitas: `${payload.peminjam} meminjam ${brg.nama}`, user: currentUser.username });
-                                saveDB(db);
                                 res.data = trx;
                                 res.message = 'Transaksi peminjaman berhasil dicatat!';
                                 break;
@@ -1690,7 +1651,6 @@
                                 }
 
                                 db.log.unshift({ tgl: formatTanggalIndo(), aktivitas: `${trx.peminjam} mengembalikan ${trx.barangNama}`, user: currentUser.username });
-                                saveDB(db);
                                 res.message = 'Pengembalian barang berhasil dikonfirmasi!';
                                 break;
                             }
@@ -1704,7 +1664,6 @@
                             }
                             case 'saveConfig': {
                                 db.config = payload;
-                                saveDB(db);
                                 res.message = 'Konfigurasi sekolah berhasil disimpan!';
                                 break;
                             }
@@ -1715,7 +1674,7 @@
                     } catch (err) {
                         resolve({ status: 'error', message: err.message });
                     }
-                }, 180);
+                }, 150);
             });
         }
 
@@ -1832,14 +1791,7 @@
         }
 
         async function initializeApp() {
-            const savedSupa = JSON.parse(localStorage.getItem(SUPABASE_CFG_KEY) || 'null');
-            if (savedSupa) {
-                const urlInput = document.getElementById('inputSupabaseUrl');
-                const keyInput = document.getElementById('inputSupabaseKey');
-                if (urlInput) urlInput.value = savedSupa.url || '';
-                if (keyInput) keyInput.value = savedSupa.key || '';
-            }
-            updateCloudStatusUI(!!supabaseClient);
+            updateCloudStatusUI(isCloudConnected);
 
             const res = await apiRequest('getConfig');
             if (res.status === 'success') {
@@ -1880,6 +1832,7 @@
             else if (id === 'modalRuang') siapkanTambahRuang();
             else if (window.bsModals[id]) window.bsModals[id].show();
         }
+        window.showModal = showModal;
 
         // =====================================================================
         // 3. DASHBOARD
@@ -1978,6 +1931,7 @@
                 `;
             }).join('');
         }
+        window.filterDanRenderBarang = filterDanRenderBarang;
 
         function resetFilterBarang() {
             document.getElementById('filterCariBarang').value = '';
@@ -1987,6 +1941,7 @@
             document.getElementById('filterBarangStatus').value = 'semua';
             filterDanRenderBarang();
         }
+        window.resetFilterBarang = resetFilterBarang;
 
         function handleKategoriChange() {
             const isLainnya = document.getElementById('inputKategori').value === 'Lainnya';
@@ -1994,12 +1949,13 @@
             wrapper.classList.toggle('hidden', !isLainnya);
             if (isLainnya) document.getElementById('inputKategoriLainnya').focus();
         }
+        window.handleKategoriChange = handleKategoriChange;
 
         function onInputRuangChange(val) {
-            const db = getDB();
-            const found = (db.ruang || []).find(r => r.nama.toLowerCase() === val.toLowerCase().trim());
+            const found = (memoryDatabase.ruang || []).find(r => r.nama.toLowerCase() === val.toLowerCase().trim());
             if (found) document.getElementById('inputKodeLokasi').value = found.id;
         }
+        window.onInputRuangChange = onInputRuangChange;
 
         async function populateRuangDatalist(selectedRuang = '', selectedKode = '') {
             const res = await apiRequest('getRuang');
@@ -2050,6 +2006,7 @@
             document.getElementById('modalBarangTitle').textContent = 'Edit Data Barang';
             window.bsModals.modalBarang.show();
         }
+        window.siapkanEditBarang = siapkanEditBarang;
 
         async function simpanBarang() {
             const originalId = document.getElementById('originalIdBarang').value;
@@ -2094,6 +2051,7 @@
                 customAlert(res.message);
             }
         }
+        window.simpanBarang = simpanBarang;
 
         function hapusBarang(id) {
             customConfirm(`Hapus barang dengan kode ${id}?`, async () => {
@@ -2107,6 +2065,7 @@
                 }
             });
         }
+        window.hapusBarang = hapusBarang;
 
         function cetakDataBarangFiltered() {
             if (currentFilteredBarangList.length === 0) {
@@ -2115,6 +2074,7 @@
             const ruang = document.getElementById('filterBarangRuang').value;
             generateLaporanPDF({ tipe: 'semua', cakupan: 'semua', ruang, customList: currentFilteredBarangList });
         }
+        window.cetakDataBarangFiltered = cetakDataBarangFiltered;
 
         // =====================================================================
         // 5. MANAJEMEN RUANG
@@ -2158,6 +2118,7 @@
             document.getElementById('modalRuangTitle').textContent = 'Edit Data Ruang';
             window.bsModals.modalRuang.show();
         }
+        window.siapkanEditRuang = siapkanEditRuang;
 
         async function simpanRuang() {
             const originalId = document.getElementById('originalIdRuang').value;
@@ -2175,6 +2136,7 @@
                 customAlert(res.message);
             }
         }
+        window.simpanRuang = simpanRuang;
 
         function hapusRuang(id) {
             customConfirm(`Hapus ruang dengan kode ${id}?`, async () => {
@@ -2185,6 +2147,7 @@
                 }
             });
         }
+        window.hapusRuang = hapusRuang;
 
         // =====================================================================
         // 6. PEMINJAMAN & PENGEMBALIAN
@@ -2267,6 +2230,7 @@
             document.getElementById('inputPinjamTgl').value = new Date().toISOString().split('T')[0];
             window.bsModals.modalPinjamBarang.show();
         }
+        window.bukaModalPinjamBarang = bukaModalPinjamBarang;
 
         async function prosesSimpanPinjam() {
             const barangId = document.getElementById('inputPinjamBarangId').value;
@@ -2289,6 +2253,7 @@
                 customAlert(res.message);
             }
         }
+        window.prosesSimpanPinjam = prosesSimpanPinjam;
 
         function bukaModalKembalikanBarang(trxId) {
             const trx = listTransaksiPeminjaman.find(t => t.id === trxId);
@@ -2306,6 +2271,7 @@
 
             window.bsModals.modalKembalikanBarang.show();
         }
+        window.bukaModalKembalikanBarang = bukaModalKembalikanBarang;
 
         async function prosesSimpanPengembalian() {
             const trxId = document.getElementById('kembaliTrxId').value;
@@ -2325,9 +2291,10 @@
                 customAlert(res.message);
             }
         }
+        window.prosesSimpanPengembalian = prosesSimpanPengembalian;
 
         // =====================================================================
-        // 7. ADMIN, PENGATURAN, BACKUP & RESTORE
+        // 7. ADMIN, PENGATURAN FIREBASE, BACKUP & RESTORE
         // =====================================================================
         async function loadAdminData() {
             const res = await apiRequest('getUsers');
@@ -2352,6 +2319,7 @@
                 img.style.display = 'none';
             }
         }
+        window.previewConfigLogo = previewConfigLogo;
 
         async function saveConfig() {
             const payload = {
@@ -2371,93 +2339,82 @@
                 customAlert(res.message);
             }
         }
+        window.saveConfig = saveConfig;
 
-        async function simpanDanHubungkanSupabase() {
-            const url = document.getElementById('inputSupabaseUrl').value.trim();
-            const key = document.getElementById('inputSupabaseKey').value.trim();
-
-            if (!url || !key) {
-                return customAlert('Harap masukkan Supabase Project URL dan Anon Public Key terlebih dahulu!');
+        async function simpanDanHubungkanFirebase() {
+            const rawText = document.getElementById('inputFirebaseConfig').value.trim();
+            if (!rawText) {
+                return customAlert('Harap tempelkan konfigurasi firebaseConfig terlebih dahulu!');
             }
 
             try {
-                const testClient = window.supabase.createClient(url, key);
-                const { error } = await testClient.from('inv_config').select('id').limit(1);
-                if (error) {
-                    throw new Error('Koneksi berhasil, tetapi tabel belum dibuat atau akses ditolak: ' + error.message);
+                // Bersihkan jika pengguna menempelkan beserta "const firebaseConfig = ...;"
+                let cleaned = rawText
+                    .replace(/^(const|let|var)\s+firebaseConfig\s*=\s*/i, '')
+                    .replace(/;+\s*$/, '')
+                    .replace(/(['"])?([a-zA-Z0-9_]+)(['"])?\s*:/g, '"$2":')
+                    .replace(/'/g, '"')
+                    .replace(/,\s*}/g, '}');
+
+                const configObj = JSON.parse(cleaned);
+                if (!configObj.apiKey || !configObj.projectId) {
+                    throw new Error('apiKey atau projectId tidak ditemukan dalam konfigurasi.');
                 }
 
-                localStorage.setItem(SUPABASE_CFG_KEY, JSON.stringify({ url, key }));
-                supabaseClient = testClient;
-                updateCloudStatusUI(true);
+                await connectFirebaseInstance(configObj);
                 await initializeApp();
-                customAlert('Berhasil terhubung ke Supabase! Mulai sekarang semua data otomatis terkirim ke database cloud.');
+                customAlert('Berhasil terhubung ke Firebase Firestore! Semua data sekarang langsung tersimpan ke cloud.');
             } catch (err) {
-                customAlert('Gagal menghubungkan Supabase: ' + err.message);
+                customAlert('Gagal menghubungkan Firebase: ' + err.message);
             }
         }
+        window.simpanDanHubungkanFirebase = simpanDanHubungkanFirebase;
 
-        async function migrasiLokalKeSupabase() {
-            if (!supabaseClient) {
-                return customAlert('Hubungkan koneksi Supabase terlebih dahulu sebelum mengirim data lokal!');
+        async function migrasiLokalKeFirebase() {
+            if (!isCloudConnected || !firestoreDb || !firebaseAuth?.currentUser) {
+                return customAlert('Hubungkan koneksi Firebase Firestore terlebih dahulu sebelum mengunggah data awal!');
             }
 
-            const localData = getDB();
-            customConfirm(`Kirim ${localData.barang.length} barang dan ${localData.ruang.length} ruang dari penyimpanan lokal ke Supabase?`, async () => {
+            customConfirm(`Unggah ${memoryDatabase.barang.length} barang dan ${memoryDatabase.ruang.length} ruang ke Firebase Firestore?`, async () => {
                 try {
-                    if (localData.ruang && localData.ruang.length > 0) {
-                        const { error: errRuang } = await supabaseClient.from('inv_ruang').upsert(localData.ruang);
-                        if (errRuang) throw new Error(errRuang.message);
-                    }
+                    const batch = writeBatch(firestoreDb);
+                    memoryDatabase.ruang.forEach(r => {
+                        batch.set(getPublicDoc('inv_ruang', r.id), r);
+                    });
+                    memoryDatabase.barang.forEach(b => {
+                        batch.set(getPublicDoc('inv_barang', b.id), b);
+                    });
+                    memoryDatabase.users.forEach(u => {
+                        batch.set(getPublicDoc('inv_users', u.id), u);
+                    });
+                    batch.set(getPublicDoc('inv_config', 'main'), memoryDatabase.config);
 
-                    if (localData.barang && localData.barang.length > 0) {
-                        const rows = localData.barang.map(b => ({
-                            id: b.id,
-                            nama: b.nama,
-                            merk: b.merk || '-',
-                            ukuran: b.ukuran || '-',
-                            bahan: b.bahan || '-',
-                            jumlah: String(b.jumlah || '1'),
-                            harga: Number(b.harga) || 0,
-                            tgl_beli: b.tglBeli || '',
-                            ruang: b.ruang || '',
-                            kode_lokasi: b.kodeLokasi || '',
-                            kategori: b.kategori || '',
-                            kondisi: b.kondisi || 'Baik',
-                            keterangan: b.keterangan || '-',
-                            status: b.status || 'Tersedia',
-                            tgl: b.tgl || formatTanggalIndo()
-                        }));
-                        const { error: errBrg } = await supabaseClient.from('inv_barang').upsert(rows);
-                        if (errBrg) throw new Error(errBrg.message);
-                    }
-
-                    await writeSupabaseLog('Sinkronisasi massal data lokal ke Supabase', currentUser.username);
+                    await batch.commit();
+                    await writeFirestoreLog('Sinkronisasi massal data awal ke Firebase Firestore', currentUser.username);
                     await loadDashboard();
-                    customAlert('Seluruh data lokal berhasil disinkronkan dan terkirim ke Supabase!');
+                    customAlert('Seluruh data berhasil diunggah dan tersimpan di Firebase Firestore!');
                 } catch (err) {
-                    customAlert('Gagal mengirim data ke Supabase: ' + err.message);
+                    customAlert('Gagal mengunggah ke Firestore: ' + err.message);
                 }
             });
         }
+        window.migrasiLokalKeFirebase = migrasiLokalKeFirebase;
 
-        function putuskanSupabase() {
-            customConfirm('Putuskan koneksi Supabase dan kembali ke mode penyimpanan lokal browser?', () => {
-                localStorage.removeItem(SUPABASE_CFG_KEY);
-                supabaseClient = null;
-                document.getElementById('inputSupabaseUrl').value = '';
-                document.getElementById('inputSupabaseKey').value = '';
+        function putuskanFirebase() {
+            customConfirm('Putuskan koneksi Firebase Firestore dan kembali ke mode demo sesi?', () => {
+                firestoreDb = null;
+                firebaseAuth = null;
                 updateCloudStatusUI(false);
-                customAlert('Koneksi Supabase diputuskan. Aplikasi kembali menggunakan penyimpanan lokal.');
+                customAlert('Koneksi Firebase diputuskan. Aplikasi kembali menggunakan penyimpanan sesi.');
             });
         }
+        window.putuskanFirebase = putuskanFirebase;
 
         function backupDataSistem() {
             try {
-                const db = getDB();
                 const dateStamp = new Date().toISOString().slice(0, 10);
                 const fileName = `Backup_Inventaris_SDIT_Gunung_Jati_${dateStamp}.json`;
-                const blob = new Blob([JSON.stringify(db, null, 2)], { type: 'application/json' });
+                const blob = new Blob([JSON.stringify(memoryDatabase, null, 2)], { type: 'application/json' });
                 const url = URL.createObjectURL(blob);
                 const a = document.createElement('a');
                 a.href = url;
@@ -2471,6 +2428,7 @@
                 customAlert('Gagal membuat file backup: ' + e.message);
             }
         }
+        window.backupDataSistem = backupDataSistem;
 
         function prosesRestoreFile(event) {
             const file = event.target.files[0];
@@ -2484,7 +2442,7 @@
                         throw new Error('Format file backup tidak valid.');
                     }
                     customConfirm(`Pulihkan data dari "${file.name}"? Data saat ini akan ditimpa.`, async () => {
-                        saveDB(parsed);
+                        memoryDatabase = parsed;
                         await initializeApp();
                         customAlert('Data inventaris berhasil dipulihkan!');
                     });
@@ -2496,6 +2454,7 @@
             };
             reader.readAsText(file);
         }
+        window.prosesRestoreFile = prosesRestoreFile;
 
         function konfirmasiHapusSemuaBarang() {
             customConfirm('PERINGATAN: Hapus SELURUH data barang inventaris? Tindakan ini tidak bisa dibatalkan.', async () => {
@@ -2506,6 +2465,7 @@
                 }
             });
         }
+        window.konfirmasiHapusSemuaBarang = konfirmasiHapusSemuaBarang;
 
         // =====================================================================
         // 8. LAPORAN & GENERATOR PDF (jsPDF + AutoTable + JsBarcode)
@@ -2525,6 +2485,7 @@
             document.getElementById('filterSectionSemester').classList.toggle('hidden', tipe !== 'semester');
             document.getElementById('filterSectionTahun').classList.toggle('hidden', tipe !== 'tahun');
         }
+        window.toggleFilterPeriodeInputs = toggleFilterPeriodeInputs;
 
         function extractDateObject(item) {
             if (item.tglBeli && item.tglBeli.includes('-')) {
@@ -2552,6 +2513,7 @@
 
             generateLaporanPDF(options);
         }
+        window.prosesCetakLaporan = prosesCetakLaporan;
 
         function createKopSurat(doc) {
             const pageWidth = doc.internal.pageSize.getWidth();
@@ -2788,6 +2750,7 @@
             createSignature(doc, (doc.lastAutoTable.finalY || 60) + 15);
             doc.save('Daftar_Ruangan_SDIT_Gunung_Jati.pdf');
         }
+        window.cetakLaporanRuangPDF = cetakLaporanRuangPDF;
 
         function cetakBuktiPeminjamanPDF(trxId) {
             const trx = listTransaksiPeminjaman.find(t => t.id === trxId);
@@ -2843,6 +2806,7 @@
 
             doc.save(`Bukti_${trx.id}.pdf`);
         }
+        window.cetakBuktiPeminjamanPDF = cetakBuktiPeminjamanPDF;
     </script>
 </body>
 </html>
