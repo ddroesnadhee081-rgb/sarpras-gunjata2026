@@ -786,18 +786,25 @@
                     <div class="glass-panel p-4 mb-4 border border-warning border-opacity-50">
                         <div class="d-flex flex-wrap justify-content-between align-items-center mb-2 gap-2">
                             <h5 class="fw-bold mb-0"><i class="fas fa-fire me-2 text-warning"></i> Koneksi Database Cloud (Firebase Firestore)</h5>
-                            <span id="firebasePanelStatus" class="badge bg-secondary">Belum Terhubung (Mode Demo)</span>
+                            <span id="firebasePanelStatus" class="badge bg-success">Konfigurasi Tertanam (sarpras-gunjata26)</span>
                         </div>
                         <p class="text-muted small mb-3">
-                            Tempelkan konfigurasi <strong>firebaseConfig</strong> (JSON) dari konsol proyek Firebase Anda (<em>Project Settings &rarr; General &rarr; Your apps</em>) agar seluruh data barang, ruang, dan peminjaman tersimpan otomatis ke <strong>Cloud Firestore</strong>.
+                            Konfigurasi proyek Firebase <strong>sarpras-gunjata26</strong> sudah ditanamkan secara permanen di aplikasi ini sehingga otomatis terhubung saat dibuka online. Anda juga dapat memperbaruinya di bawah ini jika diperlukan.
                         </p>
                         <div class="mb-3">
                             <label class="form-label small fw-semibold">Konfigurasi Firebase (JSON / Objek firebaseConfig) <span class="text-danger">*</span></label>
-                            <textarea class="form-control font-monospace small rounded-3" id="inputFirebaseConfig" rows="5" placeholder='{"apiKey": "AIzaSy...", "authDomain": "proyek-anda.firebaseapp.com", "projectId": "proyek-anda", "storageBucket": "proyek-anda.appspot.com", "messagingSenderId": "123456", "appId": "1:123456:web:abc"}'></textarea>
+                            <textarea class="form-control font-monospace small rounded-3" id="inputFirebaseConfig" rows="6">{
+  "apiKey": "AIzaSyD-BBOFjzo7VpOQGFISBvFTIMOnpP6KDNk",
+  "authDomain": "sarpras-gunjata26.firebaseapp.com",
+  "projectId": "sarpras-gunjata26",
+  "storageBucket": "sarpras-gunjata26.firebasestorage.app",
+  "messagingSenderId": "630041743702",
+  "appId": "1:630041743702:web:ed5339205f27b8ef0a46f7"
+}</textarea>
                         </div>
                         <div class="d-flex flex-wrap gap-2">
                             <button type="button" class="btn btn-warning text-dark btn-sm px-3 py-2 fw-semibold rounded-3" onclick="simpanDanHubungkanFirebase()">
-                                <i class="fas fa-plug me-1"></i> Simpan & Hubungkan Firebase
+                                <i class="fas fa-plug me-1"></i> Simpan & Hubungkan Ulang
                             </button>
                             <button type="button" class="btn btn-outline-success btn-sm px-3 py-2 fw-semibold rounded-3" onclick="migrasiLokalKeFirebase()">
                                 <i class="fas fa-cloud-arrow-up me-1"></i> Unggah Data Awal ke Firestore
@@ -1147,10 +1154,20 @@
         // =====================================================================
         // 1. STATE IN-MEMORY & INTEGRASI FIREBASE CLOUD FIRESTORE
         // =====================================================================
+        const DEFAULT_FIREBASE_CONFIG = {
+            apiKey: "AIzaSyD-BBOFjzo7VpOQGFISBvFTIMOnpP6KDNk",
+            authDomain: "sarpras-gunjata26.firebaseapp.com",
+            projectId: "sarpras-gunjata26",
+            storageBucket: "sarpras-gunjata26.firebasestorage.app",
+            messagingSenderId: "630041743702",
+            appId: "1:630041743702:web:ed5339205f27b8ef0a46f7"
+        };
+
         let firestoreDb = null;
         let firebaseAuth = null;
         let isCloudConnected = false;
-        let currentAppId = typeof __app_id !== 'undefined' ? __app_id : 'sdit-gunung-jati-inv';
+        let currentAppId = typeof __app_id !== 'undefined' ? __app_id : 'sarpras-gunjata26';
+        let firebaseLastError = '';
 
         // State memori bawaan (tanpa localStorage) agar langsung berjalan mulus di Preview
         let memoryDatabase = {
@@ -1201,10 +1218,10 @@
             if (panelBadge) {
                 if (connected) {
                     panelBadge.className = 'badge bg-success';
-                    panelBadge.textContent = 'Terhubung ke Firebase Firestore';
+                    panelBadge.textContent = 'Terhubung ke Firebase Firestore (sarpras-gunjata26)';
                 } else {
-                    panelBadge.className = 'badge bg-secondary';
-                    panelBadge.textContent = 'Belum Terhubung (Mode Demo)';
+                    panelBadge.className = 'badge bg-danger';
+                    panelBadge.textContent = firebaseLastError ? `Gagal Terhubung: ${firebaseLastError}` : 'Belum Terhubung (Mode Demo)';
                 }
             }
         }
@@ -1219,22 +1236,28 @@
                 await signInAnonymously(auth);
             }
             if (!auth.currentUser) {
-                throw new Error('Autentikasi Firebase gagal.');
+                throw new Error('Autentikasi Anonymous Firebase gagal.');
             }
             firebaseAuth = auth;
             firestoreDb = getFirestore(fbApp);
+            firebaseLastError = '';
             updateCloudStatusUI(true);
         }
 
-        // Otomatis terhubung jika environment menyediakan __firebase_config
-        if (typeof __firebase_config !== 'undefined' && __firebase_config) {
+        // Otomatis terhubung ke Firebase saat aplikasi dibuka
+        (async function autoInitFirebase() {
             try {
-                const envConfig = JSON.parse(__firebase_config);
-                connectFirebaseInstance(envConfig).catch(err => console.warn('Auto-connect Firebase dilewati:', err.message));
-            } catch (e) {
-                console.warn('Konfigurasi Firebase environment tidak valid.');
+                let targetConfig = DEFAULT_FIREBASE_CONFIG;
+                if (typeof __firebase_config !== 'undefined' && __firebase_config) {
+                    targetConfig = JSON.parse(__firebase_config);
+                }
+                await connectFirebaseInstance(targetConfig);
+            } catch (err) {
+                firebaseLastError = err.message;
+                console.warn('Auto-connect Firebase:', err.message);
+                updateCloudStatusUI(false);
             }
-        }
+        })();
 
         function getPublicCollection(colName) {
             return collection(firestoreDb, 'artifacts', currentAppId, 'public', 'data', colName);
@@ -2348,15 +2371,21 @@
             }
 
             try {
-                // Bersihkan jika pengguna menempelkan beserta "const firebaseConfig = ...;"
-                let cleaned = rawText
-                    .replace(/^(const|let|var)\s+firebaseConfig\s*=\s*/i, '')
-                    .replace(/;+\s*$/, '')
-                    .replace(/(['"])?([a-zA-Z0-9_]+)(['"])?\s*:/g, '"$2":')
+                // Ekstrak bagian dalam kurung kurawal { ... } agar aman dari teks "const firebaseConfig ="
+                const startIdx = rawText.indexOf('{');
+                const endIdx = rawText.lastIndexOf('}');
+                if (startIdx === -1 || endIdx === -1 || endIdx <= startIdx) {
+                    throw new Error('Format kurung kurawal { ... } tidak ditemukan.');
+                }
+
+                let objBody = rawText.substring(startIdx, endIdx + 1);
+                // Ubah key objek JS tanpa tanda kutip (misal apiKey:) menjadi JSON valid ("apiKey":) tanpa merusak URL
+                objBody = objBody
+                    .replace(/([{,]\s*)([a-zA-Z0-9_]+)\s*:/g, '$1"$2":')
                     .replace(/'/g, '"')
                     .replace(/,\s*}/g, '}');
 
-                const configObj = JSON.parse(cleaned);
+                const configObj = JSON.parse(objBody);
                 if (!configObj.apiKey || !configObj.projectId) {
                     throw new Error('apiKey atau projectId tidak ditemukan dalam konfigurasi.');
                 }
@@ -2365,7 +2394,9 @@
                 await initializeApp();
                 customAlert('Berhasil terhubung ke Firebase Firestore! Semua data sekarang langsung tersimpan ke cloud.');
             } catch (err) {
-                customAlert('Gagal menghubungkan Firebase: ' + err.message);
+                firebaseLastError = err.message;
+                updateCloudStatusUI(false);
+                customAlert('Gagal menghubungkan Firebase: ' + err.message + '\n\nPastikan di Firebase Console sudah mengaktifkan: 1) Authentication -> Anonymous, dan 2) Firestore Database.');
             }
         }
         window.simpanDanHubungkanFirebase = simpanDanHubungkanFirebase;
