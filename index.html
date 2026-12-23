@@ -16,6 +16,8 @@
     <script src="https://cdnjs.cloudflare.com/ajax/libs/jspdf-autotable/3.5.28/jspdf.plugin.autotable.min.js"></script>
     <!-- JsBarcode untuk Barcode Dokumen -->
     <script src="https://cdn.jsdelivr.net/npm/jsbarcode@3.11.5/dist/JsBarcode.all.min.js"></script>
+    <!-- docx.js untuk Ekspor Laporan Word (.docx) -->
+    <script src="https://cdn.jsdelivr.net/npm/docx@8.5.0/build/index.umd.min.js"></script>
 
     <style>
         /* Variabel Desain Platinum & Glassmorphism */
@@ -339,8 +341,15 @@
                 <i class="fas fa-school fa-3x text-info"></i>
             </div>
             <h4 class="fw-bold mb-1">Sistem Inventaris Sekolah</h4>
-            <p class="text-white-50 small mb-4">SDIT GUNUNG JATI</p>
+            <p class="text-white-50 small mb-3">YAYASAN PENDIDIKAN ISLAM GUNUNG JATI</p>
             <form id="loginForm">
+                <div class="mb-3 text-start">
+                    <label class="form-label text-white small fw-medium">Pilih Unit Sekolah <span class="text-danger">*</span></label>
+                    <select class="form-select rounded-3 fw-semibold" id="loginUnitSelect" required>
+                        <option value="SD">Unit SD (SDIT GUNUNG JATI)</option>
+                        <option value="SMP">Unit SMP (SMPIT GUNUNG JATI)</option>
+                    </select>
+                </div>
                 <div class="mb-3 text-start">
                     <label class="form-label text-white small fw-medium">Username</label>
                     <input type="text" class="form-control rounded-3" id="loginUsername" required value="admin" placeholder="Masukkan username">
@@ -352,11 +361,6 @@
                 <button type="submit" class="btn btn-primary w-100 py-2 fw-semibold rounded-3" style="background-color: var(--accent-color); border:none;">
                     <i class="fas fa-sign-in-alt me-2"></i> Masuk ke Sistem
                 </button>
-                <div class="mt-3 p-2 rounded-3 text-start small" style="background: rgba(255,255,255,0.08);">
-                    <div class="text-white-50"><strong>Akun Demo Siap Pakai:</strong></div>
-                    <div class="text-white-50">Admin: <code>admin</code> / <code>123</code></div>
-                    <div class="text-white-50">Guru: <code>guru1</code> / <code>123</code></div>
-                </div>
                 <div id="loginError" class="alert alert-danger py-2 mt-3 small hidden">Username atau password salah!</div>
             </form>
         </div>
@@ -372,7 +376,10 @@
             <div class="sidebar-header">
                 <img src="https://placehold.co/80x80/ffffff/1e293b?text=SDIT" onerror="this.src='https://placehold.co/80x80/ffffff/1e293b?text=LOGO'" alt="Logo Sekolah" class="rounded-circle mb-2" id="schoolLogoSidebar">
                 <h6 class="fw-bold mb-0 mt-1" id="schoolNameSidebar">SDIT GUNUNG JATI</h6>
-                <span class="badge bg-primary mt-1" id="currentUserRole">ADMIN</span>
+                <div class="mt-1 d-flex justify-content-center gap-1">
+                    <span class="badge bg-info text-dark" id="currentUnitBadge">UNIT SD</span>
+                    <span class="badge bg-primary" id="currentUserRole">ADMIN</span>
+                </div>
             </div>
 
             <ul class="list-unstyled components">
@@ -390,6 +397,9 @@
                 </li>
                 <li data-page="laporan">
                     <a href="#"><i class="fas fa-file-pdf"></i> Laporan Inventaris</a>
+                </li>
+                <li data-page="surat-laporan">
+                    <a href="#"><i class="fas fa-file-signature"></i> Surat Laporan Sarpras</a>
                 </li>
                 <li data-page="admin">
                     <a href="#"><i class="fas fa-users-cog"></i> Manajemen User</a>
@@ -411,7 +421,13 @@
                     <button type="button" id="sidebarCollapse" title="Toggle Menu">
                         <i class="fas fa-bars"></i>
                     </button>
-                    <span class="fw-semibold text-secondary d-none d-sm-inline">Sistem Manajemen Aset & Sarpras</span>
+                    <div class="d-flex align-items-center gap-2">
+                        <span class="fw-semibold text-secondary d-none d-lg-inline small">Unit Aktif:</span>
+                        <select class="form-select form-select-sm fw-bold border-primary text-primary rounded-3" id="topbarUnitSwitcher" style="width: auto;" onchange="gantiUnitAktif(this.value)" title="Pindah Unit SD / SMP">
+                            <option value="SD">SDIT GUNUNG JATI (SD)</option>
+                            <option value="SMP">SMPIT GUNUNG JATI (SMP)</option>
+                        </select>
+                    </div>
                 </div>
                 <div class="user-profile d-flex align-items-center gap-2">
                     <span id="cloudStatusBadge" class="badge bg-secondary-subtle text-secondary border me-2 d-none d-md-inline-flex align-items-center gap-1" title="Status Penyimpanan Database">
@@ -478,10 +494,10 @@
                     </div>
                 </div>
 
-                <!-- 2. DATA BARANG -->
+                    <!-- 2. DATA BARANG -->
                 <div id="page-barang" class="page-content hidden fade-in">
                     <div class="d-flex flex-wrap justify-content-between align-items-center mb-3 gap-2">
-                        <h4 class="fw-bold mb-0"><i class="fas fa-boxes-stacked me-2 text-primary"></i> Data Inventaris Barang</h4>
+                        <h4 class="fw-bold mb-0"><i class="fas fa-boxes-stacked me-2 text-primary"></i> Data Inventaris Barang <span class="badge bg-info text-dark ms-1 badge-unit-indicator">UNIT SD</span></h4>
                         <div class="d-flex gap-2">
                             <button class="btn btn-success btn-sm px-3 py-2 fw-semibold rounded-3" onclick="cetakDataBarangFiltered()">
                                 <i class="fas fa-print me-1"></i> Cetak PDF
@@ -565,7 +581,7 @@
                 <!-- 3. DATA RUANG -->
                 <div id="page-ruang" class="page-content hidden fade-in">
                     <div class="d-flex justify-content-between align-items-center mb-4">
-                        <h4 class="fw-bold mb-0"><i class="fas fa-door-open me-2 text-primary"></i> Data Ruang & Lokasi</h4>
+                        <h4 class="fw-bold mb-0"><i class="fas fa-door-open me-2 text-primary"></i> Data Ruang & Lokasi <span class="badge bg-info text-dark ms-1 badge-unit-indicator">UNIT SD</span></h4>
                         <button class="btn btn-primary btn-sm px-3 py-2 fw-semibold rounded-3" onclick="showModal('modalRuang')">
                             <i class="fas fa-plus me-1"></i> Tambah Ruang
                         </button>
@@ -590,7 +606,7 @@
                 <!-- 4. PEMINJAMAN & PENGEMBALIAN -->
                 <div id="page-peminjaman" class="page-content hidden fade-in">
                     <div class="d-flex flex-wrap justify-content-between align-items-center mb-3 gap-2">
-                        <h4 class="fw-bold mb-0"><i class="fas fa-exchange-alt me-2 text-primary"></i> Peminjaman & Pengembalian</h4>
+                        <h4 class="fw-bold mb-0"><i class="fas fa-exchange-alt me-2 text-primary"></i> Peminjaman & Pengembalian <span class="badge bg-info text-dark ms-1 badge-unit-indicator">UNIT SD</span></h4>
                         <button class="btn btn-primary btn-sm px-3 py-2 fw-semibold rounded-3" onclick="bukaModalPinjamBarang()">
                             <i class="fas fa-plus me-1"></i> Catat Peminjaman Baru
                         </button>
@@ -774,20 +790,165 @@
                                     <button type="submit" class="btn btn-success w-100 py-2 fw-semibold rounded-3 mt-2">
                                         <i class="fas fa-file-pdf me-2"></i> Unduh & Cetak Laporan PDF
                                     </button>
+                                    <button type="button" class="btn btn-primary w-100 py-2 fw-semibold rounded-3 mt-2" onclick="prosesCetakLaporanDocx()">
+                                        <i class="fas fa-file-word me-2"></i> Unduh Laporan Word (.docx)
+                                    </button>
                                 </form>
                             </div>
                         </div>
 
                         <div class="col-lg-5">
-                            <div class="glass-panel p-4 text-center">
-                                <div class="p-3 rounded-circle bg-info bg-opacity-10 text-info d-inline-block mb-3">
+                            <div class="glass-panel p-4 mb-4 text-center">
+                                <div class="p-3 rounded-3 bg-info bg-opacity-10 text-info d-inline-block mb-3">
                                     <i class="fas fa-door-open fa-2x"></i>
                                 </div>
-                                <h5 class="fw-bold">Daftar Ruangan Sekolah</h5>
-                                <p class="text-muted small mb-3">Cetak rekapitulasi kode lokasi, nama ruangan, dan jumlah aset per ruangan.</p>
-                                <button class="btn btn-outline-primary rounded-3 px-4" onclick="cetakLaporanRuangPDF()">
-                                    <i class="fas fa-print me-1"></i> Cetak Daftar Ruang PDF
+                                <h5 class="fw-bold">Daftar Ruangan & Lokasi</h5>
+                                <p class="text-muted small mb-3">Cetak daftar seluruh ruangan beserta rekap jumlah barang per ruangan.</p>
+                                <button class="btn btn-outline-primary btn-sm px-4 py-2 fw-semibold rounded-3" onclick="cetakLaporanRuangPDF()">
+                                    <i class="fas fa-file-pdf me-1"></i> Cetak Daftar Ruang PDF
                                 </button>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+
+                <!-- 5B. SURAT LAPORAN SARPRAS RESMI -->
+                <div id="page-surat-laporan" class="page-content hidden fade-in">
+                    <div class="d-flex flex-wrap justify-content-between align-items-center mb-4 gap-2">
+                        <div>
+                            <h4 class="fw-bold mb-0"><i class="fas fa-file-signature me-2 text-primary"></i> Surat Laporan Sarpras Sekolah</h4>
+                            <small class="text-muted">Penyusunan dokumen laporan resmi (Pendahuluan hingga Penutup) siap cetak PDF & Word (.docx)</small>
+                        </div>
+                        <div class="d-flex gap-2">
+                            <button type="button" class="btn btn-outline-secondary btn-sm px-3 py-2 fw-semibold rounded-3" onclick="muatTemplateSuratLaporan()">
+                                <i class="fas fa-rotate me-1"></i> Muat Template Standar
+                            </button>
+                            <button type="button" class="btn btn-danger btn-sm px-3 py-2 fw-semibold rounded-3" onclick="cetakSuratLaporanSarprasPDF()">
+                                <i class="fas fa-file-pdf me-1"></i> PDF
+                            </button>
+                            <button type="button" class="btn btn-primary btn-sm px-3 py-2 fw-semibold rounded-3" onclick="cetakSuratLaporanSarprasDOCX()">
+                                <i class="fas fa-file-word me-1"></i> Word (.docx)
+                            </button>
+                        </div>
+                    </div>
+
+                    <div class="row g-4">
+                        <div class="col-lg-8">
+                            <div class="glass-panel p-4">
+                                <form id="formSuratLaporan" onsubmit="event.preventDefault(); cetakSuratLaporanSarprasPDF();">
+                                    <h6 class="fw-bold text-primary border-bottom pb-2 mb-3"><i class="fas fa-envelope-open-text me-1"></i> A. Kepala & Identitas Surat</h6>
+                                    <div class="row g-3 mb-4">
+                                        <div class="col-md-4">
+                                            <label class="form-label small fw-semibold">Nomor Surat</label>
+                                            <input type="text" class="form-control form-control-sm rounded-3" id="suratNomor" value="042/SARPRAS/2026">
+                                        </div>
+                                        <div class="col-md-4">
+                                            <label class="form-label small fw-semibold">Lampiran</label>
+                                            <input type="text" class="form-control form-control-sm rounded-3" id="suratLampiran" value="1 (Satu) Berkas">
+                                        </div>
+                                        <div class="col-md-4">
+                                            <label class="form-label small fw-semibold">Periode / Tahun Ajaran</label>
+                                            <input type="text" class="form-control form-control-sm rounded-3" id="suratPeriode" value="Semester Genap 2025/2026">
+                                        </div>
+                                        <div class="col-md-6">
+                                            <label class="form-label small fw-semibold">Perihal / Judul Laporan</label>
+                                            <input type="text" class="form-control form-control-sm rounded-3" id="suratPerihal" value="Laporan Kondisi dan Inventarisasi Sarana Prasarana Sekolah">
+                                        </div>
+                                        <div class="col-md-6">
+                                            <label class="form-label small fw-semibold">Tujuan Surat (Kepada Yth.)</label>
+                                            <input type="text" class="form-control form-control-sm rounded-3" id="suratTujuan" value="Ketua Yayasan Pendidikan Islam Gunung Jati">
+                                        </div>
+                                    </div>
+
+                                    <h6 class="fw-bold text-primary border-bottom pb-2 mb-3"><i class="fas fa-book-open me-1"></i> B. BAB I — Pendahuluan</h6>
+                                    <div class="mb-3">
+                                        <label class="form-label small fw-semibold">1. Latar Belakang</label>
+                                        <textarea class="form-control form-control-sm rounded-3" id="suratPendahuluan" rows="4"></textarea>
+                                    </div>
+                                    <div class="mb-4">
+                                        <label class="form-label small fw-semibold">2. Maksud dan Tujuan Laporan</label>
+                                        <textarea class="form-control form-control-sm rounded-3" id="suratTujuanLaporan" rows="3"></textarea>
+                                    </div>
+
+                                    <h6 class="fw-bold text-primary border-bottom pb-2 mb-3"><i class="fas fa-clipboard-list me-1"></i> C. BAB II — Gambaran Umum & Rekapitulasi Sarpras</h6>
+                                    <div class="mb-3">
+                                        <label class="form-label small fw-semibold">Narasi Kondisi Sarana & Prasarana</label>
+                                        <textarea class="form-control form-control-sm rounded-3" id="suratNarasiKondisi" rows="3"></textarea>
+                                    </div>
+                                    <div class="form-check mb-4">
+                                        <input class="form-check-input" type="checkbox" id="suratSertakanTabel" checked>
+                                        <label class="form-check-label small fw-semibold" for="suratSertakanTabel">
+                                            Sertakan Tabel Rekapitulasi Aset Otomatis dari Database (Kategori, Jumlah Unit, Kondisi Baik/Rusak & Estimasi Nilai)
+                                        </label>
+                                    </div>
+
+                                    <h6 class="fw-bold text-primary border-bottom pb-2 mb-3"><i class="fas fa-screwdriver-wrench me-1"></i> D. BAB III — Kendala & Rencana Tindak Lanjut</h6>
+                                    <div class="mb-4">
+                                        <label class="form-label small fw-semibold">Permasalahan & Usulan Perbaikan / Pengadaan</label>
+                                        <textarea class="form-control form-control-sm rounded-3" id="suratTindakLanjut" rows="3"></textarea>
+                                    </div>
+
+                                    <h6 class="fw-bold text-primary border-bottom pb-2 mb-3"><i class="fas fa-flag-checkered me-1"></i> E. BAB IV — Penutup</h6>
+                                    <div class="mb-4">
+                                        <label class="form-label small fw-semibold">Paragraf Penutup Surat</label>
+                                        <textarea class="form-control form-control-sm rounded-3" id="suratPenutup" rows="3"></textarea>
+                                    </div>
+
+                                    <h6 class="fw-bold text-primary border-bottom pb-2 mb-3"><i class="fas fa-camera-retro me-1"></i> F. Lampiran Foto Dokumentasi Barang & Pemeliharaan</h6>
+                                    <div class="p-3 rounded-3 border bg-white bg-opacity-50 mb-4">
+                                        <div class="form-check mb-2">
+                                            <input class="form-check-input" type="checkbox" id="suratSertakanFotoBarang" checked>
+                                            <label class="form-check-label small fw-semibold" for="suratSertakanFotoBarang">
+                                                Sertakan otomatis foto barang inventaris yang memiliki foto di database
+                                            </label>
+                                        </div>
+                                        <div class="mt-3">
+                                            <label class="form-label small fw-semibold">Tambah Foto Pemeliharaan / Dokumentasi Tambahan (Bisa pilih banyak foto)</label>
+                                            <input type="file" class="form-control form-control-sm rounded-3" id="inputFotoPemeliharaan" accept="image/*" multiple onchange="handleUploadFotoPemeliharaan(event)">
+                                            <small class="text-muted d-block mt-1" style="font-size: 0.72rem;">Unggah foto kegiatan pemeliharaan, perbaikan, atau kondisi fisik ruangan/barang.</small>
+                                        </div>
+                                        <div id="listPreviewFotoPemeliharaan" class="row g-2 mt-2"></div>
+                                    </div>
+
+                                    <button type="submit" class="btn btn-primary w-100 py-2 fw-semibold rounded-3">
+                                        <i class="fas fa-file-pdf me-2"></i> Generate & Unduh Surat Laporan Resmi (PDF)
+                                    </button>
+                                    <button type="button" class="btn btn-outline-primary w-100 py-2 fw-semibold rounded-3 mt-2" onclick="cetakSuratLaporanSarprasDOCX()">
+                                        <i class="fas fa-file-word me-2"></i> Generate & Unduh Surat Laporan Resmi (Word .docx)
+                                    </button>
+                                </form>
+                            </div>
+                        </div>
+
+                        <div class="col-lg-4">
+                            <div class="glass-panel p-4 mb-3">
+                                <h6 class="fw-bold mb-3"><i class="fas fa-database me-2 text-success"></i> Ringkasan Data Unit Aktif</h6>
+                                <p class="text-muted small">Data berikut akan otomatis dilampirkan ke dalam Bab II Surat Laporan saat dicetak:</p>
+                                <ul class="list-group list-group-flush rounded-3 small mb-3" id="ringkasanSuratStats">
+                                    <li class="list-group-item bg-transparent d-flex justify-content-between">
+                                        <span>Total Jenis Aset:</span>
+                                        <strong id="suratStatJenis">0 Jenis</strong>
+                                    </li>
+                                    <li class="list-group-item bg-transparent d-flex justify-content-between">
+                                        <span>Total Keseluruhan Unit:</span>
+                                        <strong id="suratStatUnit">0 Unit</strong>
+                                    </li>
+                                    <li class="list-group-item bg-transparent d-flex justify-content-between">
+                                        <span>Kondisi Baik:</span>
+                                        <strong class="text-success" id="suratStatBaik">0 Unit</strong>
+                                    </li>
+                                    <li class="list-group-item bg-transparent d-flex justify-content-between">
+                                        <span>Rusak Ringan / Sedang:</span>
+                                        <strong class="text-danger" id="suratStatRusak">0 Unit</strong>
+                                    </li>
+                                    <li class="list-group-item bg-transparent d-flex justify-content-between">
+                                        <span>Estimasi Nilai Aset:</span>
+                                        <strong class="text-primary" id="suratStatNilai">Rp 0</strong>
+                                    </li>
+                                </ul>
+                                <div class="alert alert-info py-2 px-3 small mb-0 rounded-3">
+                                    <i class="fas fa-circle-info me-1"></i> Pastikan identitas Kepala Sekolah & Koordinator Sarpras pada menu <strong>Pengaturan</strong> sudah sesuai sebelum mencetak.
+                                </div>
                             </div>
                         </div>
                     </div>
@@ -838,10 +999,10 @@
 }</textarea>
                         </div>
                         <div class="d-flex flex-wrap gap-2">
-                            <button type="button" class="btn btn-warning text-dark btn-sm px-3 py-2 fw-semibold rounded-3" onclick="simpanDanHubungkanFirebase()">
-                                <i class="fas fa-plug me-1"></i> Simpan & Hubungkan Ulang
+                            <button type="button" class="btn btn-warning btn-sm px-3 py-2 fw-semibold rounded-3" onclick="simpanDanHubungkanFirebase()">
+                                <i class="fas fa-plug me-1"></i> Simpan & Hubungkan Firebase
                             </button>
-                            <button type="button" class="btn btn-outline-success btn-sm px-3 py-2 fw-semibold rounded-3" onclick="migrasiLokalKeFirebase()">
+                            <button type="button" class="btn btn-outline-primary btn-sm px-3 py-2 fw-semibold rounded-3" onclick="migrasiLokalKeFirebase()">
                                 <i class="fas fa-cloud-arrow-up me-1"></i> Unggah Data Awal ke Firestore
                             </button>
                             <button type="button" class="btn btn-outline-danger btn-sm px-3 py-2 fw-semibold rounded-3" onclick="putuskanFirebase()">
@@ -859,13 +1020,15 @@
                                     <input type="text" class="form-control rounded-3" id="configSchoolName" value="SDIT GUNUNG JATI">
                                 </div>
                                 <div class="col-md-6">
-                                    <label class="form-label small fw-semibold">URL Logo Sekolah</label>
-                                    <div class="input-group">
-                                        <input type="url" class="form-control rounded-start-3" id="configSchoolLogo" placeholder="https://..." onchange="previewConfigLogo(this.value)">
-                                        <span class="input-group-text bg-white rounded-end-3">
-                                            <img src="" id="configLogoPreview" alt="Preview" style="height: 24px; max-width: 40px; display: none;">
-                                        </span>
+                                    <label class="form-label small fw-semibold">Upload Logo Sekolah (Dari Perangkat Lokal)</label>
+                                    <div class="d-flex align-items-center gap-2">
+                                        <input type="file" class="form-control form-control-sm rounded-3" id="inputLogoUpload" accept="image/*" onchange="handleUploadLogoSekolah(event)">
+                                        <img src="" id="configLogoPreview" alt="Preview Logo" class="rounded-circle border bg-white p-1" style="width: 38px; height: 38px; object-fit: contain; display: none;">
+                                        <button type="button" class="btn btn-outline-danger btn-sm rounded-3 text-nowrap" onclick="resetLogoSekolah()" title="Reset Logo">
+                                            <i class="fas fa-rotate-left"></i>
+                                        </button>
                                     </div>
+                                    <small class="text-muted" style="font-size: 0.72rem;">Pilih file gambar JPG/PNG dari perangkat Anda (otomatis dikompres & disimpan).</small>
                                 </div>
                                 <div class="col-md-4">
                                     <label class="form-label small fw-semibold">Nama Kepala Sekolah</label>
@@ -920,7 +1083,7 @@
                                             <img id="bgThumbnailPreview" src="" alt="Preview Background" class="rounded border" style="width: 80px; height: 48px; object-fit: cover;">
                                             <div class="small">
                                                 <div class="fw-semibold text-dark">Pratinjau Background Utama</div>
-                                                <div class="text-muted">Gambar siap disimpan ke pengaturan sekolah.</div>
+                                                <div class="text-muted">Gambar otomatis dikompres agar ringan di penyimpanan.</div>
                                             </div>
                                         </div>
                                     </div>
@@ -1069,7 +1232,28 @@
                             </div>
                             <div class="col-md-6">
                                 <label class="form-label small fw-semibold">Nama Barang <span class="text-danger">*</span></label>
-                                <input type="text" class="form-control rounded-3" id="inputNamaBarang" required placeholder="Contoh: Proyektor Epson">
+                                <div class="input-group">
+                                    <select class="form-select rounded-start-3" id="selectTemplateNamaBarang" onchange="pilihTemplateNamaBarang(this)" style="max-width: 48%;" title="Pilih nama barang standar ruang kelas">
+                                        <option value="">-- Pilihan Cepat --</option>
+                                        <option value="Meja Guru">Meja Guru</option>
+                                        <option value="Meja Siswa">Meja Siswa</option>
+                                        <option value="Kursi Guru">Kursi Guru</option>
+                                        <option value="Kursi Siswa">Kursi Siswa</option>
+                                        <option value="Foto Presiden dan Wakil Presiden">Foto Presiden & Wapres</option>
+                                        <option value="Lambang Garuda Pancasila">Lambang Garuda Pancasila</option>
+                                        <option value="Papan Tulis">Papan Tulis</option>
+                                        <option value="Lemari">Lemari</option>
+                                        <option value="AC">AC</option>
+                                        <option value="Jam Dinding">Jam Dinding</option>
+                                        <option value="Kipas Angin">Kipas Angin</option>
+                                        <option value="Proyektor LCD">Proyektor LCD</option>
+                                        <option value="Rak Buku">Rak Buku</option>
+                                        <option value="Papan Absensi / Administrasi">Papan Administrasi</option>
+                                        <option value="Tempat Sampah">Tempat Sampah</option>
+                                        <option value="__MANUAL__">+ Ketik Manual...</option>
+                                    </select>
+                                    <input type="text" class="form-control rounded-end-3" id="inputNamaBarang" required placeholder="Pilih atau ketik manual...">
+                                </div>
                             </div>
                             <div class="col-md-4">
                                 <label class="form-label small fw-semibold">Merk</label>
@@ -1097,12 +1281,13 @@
                             </div>
                             <div class="col-md-6">
                                 <label class="form-label small fw-semibold">Ruang Penempatan <span class="text-danger">*</span></label>
-                                <input type="text" class="form-control rounded-3" id="inputRuang" list="datalistRuang" placeholder="Pilih atau ketik ruang" oninput="onInputRuangChange(this.value)">
-                                <datalist id="datalistRuang"></datalist>
+                                <select class="form-select rounded-3" id="inputRuang" required onchange="onSelectRuangChange(this)">
+                                    <option value="">-- Pilih Ruang Penempatan --</option>
+                                </select>
                             </div>
                             <div class="col-md-6">
-                                <label class="form-label small fw-semibold">Kode Lokasi</label>
-                                <input type="text" class="form-control rounded-3" id="inputKodeLokasi" placeholder="Contoh: R-001">
+                                <label class="form-label small fw-semibold">Kode Lokasi (Otomatis)</label>
+                                <input type="text" class="form-control rounded-3 bg-light" id="inputKodeLokasi" readonly placeholder="Otomatis sesuai ruang">
                             </div>
                             <div class="col-md-6">
                                 <label class="form-label small fw-semibold">Kategori</label>
@@ -1126,6 +1311,16 @@
                                     <option value="Rusak Ringan">Rusak Ringan</option>
                                     <option value="Rusak Sedang">Rusak Sedang</option>
                                 </select>
+                            </div>
+                            <div class="col-md-6">
+                                <label class="form-label small fw-semibold">Foto Barang (Opsional — untuk Lampiran Laporan)</label>
+                                <div class="d-flex align-items-center gap-2">
+                                    <input type="file" class="form-control form-control-sm rounded-3" id="inputFotoBarang" accept="image/*" onchange="handleUploadFotoBarang(event)">
+                                    <img src="" id="previewFotoBarangModal" alt="Preview" class="rounded border bg-white" style="width: 42px; height: 42px; object-fit: cover; display: none;">
+                                    <button type="button" class="btn btn-outline-danger btn-sm rounded-3" id="btnHapusFotoBarangModal" style="display: none;" onclick="hapusFotoBarangModal()" title="Hapus Foto">
+                                        <i class="fas fa-trash"></i>
+                                    </button>
+                                </div>
                             </div>
                             <div class="col-12">
                                 <label class="form-label small fw-semibold">Keterangan Tambahan</label>
@@ -1286,55 +1481,110 @@
         let isCloudConnected = false;
         let currentAppId = typeof __app_id !== 'undefined' ? __app_id : 'sarpras-gunjata26';
         let firebaseLastError = '';
+        let currentUnit = 'SD'; // 'SD' atau 'SMP'
 
-        // State memori bawaan (tanpa localStorage) agar langsung berjalan mulus di Preview
-        let memoryDatabase = {
-            config: {
-                sekolah: "SDIT GUNUNG JATI",
-                kepsek: "Dr. Budi Santoso, M.Pd",
-                nip: "19700101 199512 1 001",
-                sarpras: "Ahmad Yani, S.Pd",
-                logoUrl: "https://placehold.co/80x80/ffffff/1e293b?text=SDIT",
-                bgImage: "",
-                bgOpacity: 25,
-                loginBgImage: "",
-                loginBgOpacity: 35
+        // State memori terpisah untuk Unit SD dan Unit SMP agar data benar-benar independen
+        let memoryDatabaseByUnit = {
+            SD: {
+                config: {
+                    sekolah: "SDIT GUNUNG JATI",
+                    kepsek: "Dr. Budi Santoso, M.Pd",
+                    nip: "19700101 199512 1 001",
+                    sarpras: "Ahmad Yani, S.Pd",
+                    logoUrl: "https://placehold.co/80x80/ffffff/1e293b?text=SDIT",
+                    bgImage: "",
+                    bgOpacity: 25,
+                    loginBgImage: "",
+                    loginBgOpacity: 35
+                },
+                users: [
+                    { id: "U01", username: "admin", password: "123", role: "admin", status: "Aktif" },
+                    { id: "U02", username: "guru1", password: "123", role: "guru", status: "Aktif" }
+                ],
+                ruang: [
+                    { id: "SD-C10", nama: "Kantor Guru SD" },
+                    { id: "SD-001", nama: "Ruang Kelas 1A" },
+                    { id: "SD-002", nama: "Ruang Kelas 2A" },
+                    { id: "SD-003", nama: "Perpustakaan SD" },
+                    { id: "SD-004", nama: "UKS SD" },
+                    { id: "SD-005", nama: "Gudang Sarpras SD" }
+                ],
+                barang: [
+                    { id: "SD-BRG-001", unit: "SD", nama: "Meja Guru", merk: "Olympic", ukuran: "120x60x75 cm", bahan: "Kayu Mahoni", jumlah: "6", harga: 750000, tglBeli: "2024-01-10", ruang: "Kantor Guru SD", kodeLokasi: "SD-C10", kategori: "Furnitur", kondisi: "Baik", keterangan: "Kondisi terawat", status: "Tersedia", tgl: "11-Okt-2026", foto: "https://placehold.co/400x300/1e293b/ffffff?text=Meja+Guru" },
+                    { id: "SD-BRG-002", unit: "SD", nama: "Kursi Guru", merk: "Chitose", ukuran: "Standar", bahan: "Besi & Busa", jumlah: "6", harga: 350000, tglBeli: "2024-01-10", ruang: "Kantor Guru SD", kodeLokasi: "SD-C10", kategori: "Furnitur", kondisi: "Baik", keterangan: "Rangka kokoh", status: "Tersedia", tgl: "11-Okt-2026", foto: "https://placehold.co/400x300/334155/ffffff?text=Kursi+Guru" },
+                    { id: "SD-BRG-003", unit: "SD", nama: "Meja Siswa", merk: "Lokal", ukuran: "60x40x68 cm", bahan: "Kayu & Besi", jumlah: "30", harga: 450000, tglBeli: "2024-02-15", ruang: "Ruang Kelas 1A", kodeLokasi: "SD-001", kategori: "Furnitur", kondisi: "Baik", keterangan: "Meja belajar siswa", status: "Tersedia", tgl: "11-Okt-2026", foto: "https://placehold.co/400x300/2563eb/ffffff?text=Meja+Siswa" },
+                    { id: "SD-BRG-004", unit: "SD", nama: "Kursi Siswa", merk: "Lokal", ukuran: "Standar SD", bahan: "Kayu & Besi", jumlah: "30", harga: 200000, tglBeli: "2024-02-15", ruang: "Ruang Kelas 1A", kodeLokasi: "SD-001", kategori: "Furnitur", kondisi: "Baik", keterangan: "Kursi belajar siswa", status: "Tersedia", tgl: "11-Okt-2026", foto: "https://placehold.co/400x300/1d4ed8/ffffff?text=Kursi+Siswa" },
+                    { id: "SD-BRG-005", unit: "SD", nama: "Papan Tulis Whiteboard", merk: "Sakura", ukuran: "240x120 cm", bahan: "Formika", jumlah: "2", harga: 650000, tglBeli: "2024-03-01", ruang: "Ruang Kelas 1A", kodeLokasi: "SD-001", kategori: "Furnitur", kondisi: "Baik", keterangan: "Whiteboard gantung", status: "Tersedia", tgl: "11-Okt-2026", foto: "https://placehold.co/400x300/0f766e/ffffff?text=Papan+Tulis" },
+                    { id: "SD-BRG-006", unit: "SD", nama: "AC Split 1 PK", merk: "Sharp", ukuran: "1 PK", bahan: "Plastik & Besi", jumlah: "2", harga: 3800000, tglBeli: "2025-01-10", ruang: "Kantor Guru SD", kodeLokasi: "SD-C10", kategori: "Elektronik", kondisi: "Baik", keterangan: "Remote lengkap", status: "Tersedia", tgl: "11-Okt-2026", foto: "https://placehold.co/400x300/0284c7/ffffff?text=AC+Split+1+PK" },
+                    { id: "SD-BRG-007", unit: "SD", nama: "Lemari Arsip Besi", merk: "Lion", ukuran: "90x45x185 cm", bahan: "Plat Besi", jumlah: "2", harga: 2200000, tglBeli: "2024-05-12", ruang: "Kantor Guru SD", kodeLokasi: "SD-C10", kategori: "Furnitur", kondisi: "Baik", keterangan: "Pintu geser berkunci", status: "Tersedia", tgl: "11-Okt-2026", foto: "https://placehold.co/400x300/475569/ffffff?text=Lemari+Arsip" },
+                    { id: "SD-BRG-008", unit: "SD", nama: "Foto Presiden dan Wakil Presiden", merk: "-", ukuran: "35x50 cm", bahan: "Bingkai Kayu & Kaca", jumlah: "6", harga: 150000, tglBeli: "2024-10-22", ruang: "Ruang Kelas 2A", kodeLokasi: "SD-002", kategori: "Pajangan", kondisi: "Baik", keterangan: "1 set lengkap", status: "Tersedia", tgl: "11-Okt-2026", foto: "https://placehold.co/400x300/b45309/ffffff?text=Foto+Presiden" },
+                    { id: "SD-BRG-009", unit: "SD", nama: "Jam Dinding", merk: "Seiko", ukuran: "Diameter 30 cm", bahan: "Plastik & Kaca", jumlah: "6", harga: 125000, tglBeli: "2024-03-10", ruang: "Ruang Kelas 2A", kodeLokasi: "SD-002", kategori: "Pajangan", kondisi: "Baik", keterangan: "Baterai AA baru", status: "Tersedia", tgl: "11-Okt-2026", foto: "https://placehold.co/400x300/4f46e5/ffffff?text=Jam+Dinding" },
+                    { id: "SD-BRG-010", unit: "SD", nama: "Rak Buku Perpustakaan", merk: "Informa", ukuran: "100x40x180 cm", bahan: "Besi & Kayu", jumlah: "4", harga: 950000, tglBeli: "2024-06-20", ruang: "Perpustakaan SD", kodeLokasi: "SD-003", kategori: "Furnitur", kondisi: "Baik", keterangan: "4 tingkat penyimpanan", status: "Tersedia", tgl: "11-Okt-2026", foto: "https://placehold.co/400x300/059669/ffffff?text=Rak+Buku" }
+                ],
+                peminjaman: [],
+                log: [
+                    { id: "LOG-SD-1", tgl: "11-Okt-2026", aktivitas: "Sistem Inventaris Unit SD siap digunakan", user: "system" }
+                ]
             },
-            users: [
-                { id: "U01", username: "admin", password: "123", role: "admin", status: "Aktif" },
-                { id: "U02", username: "guru1", password: "123", role: "guru", status: "Aktif" }
-            ],
-            ruang: [
-                { id: "C10", nama: "Kantor Guru Bawah" },
-                { id: "R-001", nama: "Ruang Guru Utama" },
-                { id: "R-002", nama: "Laboratorium Komputer" },
-                { id: "R-003", nama: "Gudang Sarpras" }
-            ],
-            barang: [
-                { id: "BRG-001", nama: "Meja Guru", merk: "Olympic", ukuran: "120x60x75 cm", bahan: "Kayu Mahoni", jumlah: "12", harga: 750000, tglBeli: "2024-01-10", ruang: "Kantor Guru Bawah", kodeLokasi: "C10", kategori: "Furnitur", kondisi: "Baik", keterangan: "Kondisi terawat", status: "Tersedia", tgl: "11-Okt-2026" },
-                { id: "BRG-002", nama: "Kursi Lipat", merk: "Chitose", ukuran: "Standar", bahan: "Besi & Busa", jumlah: "15", harga: 250000, tglBeli: "2024-01-10", ruang: "Kantor Guru Bawah", kodeLokasi: "C10", kategori: "Furnitur", kondisi: "Baik", keterangan: "Rangka kokoh", status: "Tersedia", tgl: "11-Okt-2026" },
-                { id: "BRG-003", nama: "Papan Tulis Whiteboard", merk: "Sakura", ukuran: "240x120 cm", bahan: "Formika", jumlah: "2", harga: 650000, tglBeli: "2024-03-01", ruang: "Ruang Guru Utama", kodeLokasi: "R-001", kategori: "Furnitur", kondisi: "Baik", keterangan: "Whiteboard gantung", status: "Tersedia", tgl: "11-Okt-2026" },
-                { id: "BRG-004", nama: "AC Split 1 PK", merk: "Sharp", ukuran: "1 PK", bahan: "Plastik & Besi", jumlah: "1", harga: 3800000, tglBeli: "2025-01-10", ruang: "Kantor Guru Bawah", kodeLokasi: "C10", kategori: "Elektronik", kondisi: "Baik", keterangan: "Remote lengkap", status: "Tersedia", tgl: "11-Okt-2026" },
-                { id: "BRG-005", nama: "Proyektor LCD", merk: "Epson", ukuran: "Standar", bahan: "Plastik", jumlah: "2", harga: 5200000, tglBeli: "2025-02-15", ruang: "Laboratorium Komputer", kodeLokasi: "R-002", kategori: "Elektronik", kondisi: "Baik", keterangan: "Kabel HDMI & VGA", status: "Tersedia", tgl: "11-Okt-2026" },
-                { id: "BRG-006", nama: "Lemari Arsip Besi", merk: "Lion", ukuran: "90x45x185 cm", bahan: "Plat Besi", jumlah: "1", harga: 2200000, tglBeli: "2024-08-10", ruang: "Kantor Guru Bawah", kodeLokasi: "C10", kategori: "Furnitur", kondisi: "Rusak Ringan", keterangan: "Kunci pintu agak seret", status: "Tersedia", tgl: "11-Okt-2026" }
-            ],
-            peminjaman: [],
-            log: [
-                { id: "LOG-1", tgl: "11-Okt-2026", aktivitas: "Sistem siap digunakan (Mode Pratinjau & Cloud Firestore)", user: "system" }
-            ]
+            SMP: {
+                config: {
+                    sekolah: "SMPIT GUNUNG JATI",
+                    kepsek: "H. Ridwan Kamil, M.Pd",
+                    nip: "19750512 200003 1 002",
+                    sarpras: "Dedi Kurniawan, S.Kom",
+                    logoUrl: "https://placehold.co/80x80/ffffff/0f172a?text=SMPIT",
+                    bgImage: "",
+                    bgOpacity: 25,
+                    loginBgImage: "",
+                    loginBgOpacity: 35
+                },
+                users: [
+                    { id: "U01", username: "admin", password: "123", role: "admin", status: "Aktif" },
+                    { id: "U02", username: "guru1", password: "123", role: "guru", status: "Aktif" }
+                ],
+                ruang: [
+                    { id: "SMP-R01", nama: "Kantor Guru SMP" },
+                    { id: "SMP-R02", nama: "Laboratorium Komputer SMP" },
+                    { id: "SMP-R03", nama: "Laboratorium IPA SMP" },
+                    { id: "SMP-R04", nama: "Ruang Kelas 7A" },
+                    { id: "SMP-R05", nama: "Perpustakaan SMP" },
+                    { id: "SMP-R06", nama: "Gudang Sarpras SMP" }
+                ],
+                barang: [
+                    { id: "SMP-BRG-001", unit: "SMP", nama: "Komputer PC Lab", merk: "Lenovo", ukuran: "21.5 Inch", bahan: "Logam & Plastik", jumlah: "25", harga: 6500000, tglBeli: "2024-06-15", ruang: "Laboratorium Komputer SMP", kodeLokasi: "SMP-R02", kategori: "Elektronik", kondisi: "Baik", keterangan: "Core i5 RAM 8GB", status: "Tersedia", tgl: "11-Okt-2026", foto: "https://placehold.co/400x300/0f172a/ffffff?text=Komputer+PC" },
+                    { id: "SMP-BRG-002", unit: "SMP", nama: "Mikroskop Binokuler", merk: "Olympus", ukuran: "Standar Lab", bahan: "Logam & Lensa", jumlah: "10", harga: 3200000, tglBeli: "2024-07-20", ruang: "Laboratorium IPA SMP", kodeLokasi: "SMP-R03", kategori: "Alat Lab", kondisi: "Baik", keterangan: "Lengkap dengan kotak", status: "Tersedia", tgl: "11-Okt-2026", foto: "https://placehold.co/400x300/0369a1/ffffff?text=Mikroskop" },
+                    { id: "SMP-BRG-003", unit: "SMP", nama: "Proyektor LCD SMP", merk: "Epson", ukuran: "Standar", bahan: "Plastik", jumlah: "4", harga: 5400000, tglBeli: "2025-01-18", ruang: "Kantor Guru SMP", kodeLokasi: "SMP-R01", kategori: "Elektronik", kondisi: "Baik", keterangan: "Kabel HDMI & Tas", status: "Tersedia", tgl: "11-Okt-2026", foto: "https://placehold.co/400x300/1d4ed8/ffffff?text=Proyektor+LCD" },
+                    { id: "SMP-BRG-004", unit: "SMP", nama: "Meja Guru SMP", merk: "Olympic", ukuran: "120x60x75 cm", bahan: "Kayu Mahoni", jumlah: "8", harga: 800000, tglBeli: "2024-01-15", ruang: "Kantor Guru SMP", kodeLokasi: "SMP-R01", kategori: "Furnitur", kondisi: "Baik", keterangan: "Laci berkunci", status: "Tersedia", tgl: "11-Okt-2026", foto: "https://placehold.co/400x300/1e293b/ffffff?text=Meja+Guru+SMP" },
+                    { id: "SMP-BRG-005", unit: "SMP", nama: "Kursi Guru SMP", merk: "Chitose", ukuran: "Standar", bahan: "Besi & Busa", jumlah: "8", harga: 380000, tglBeli: "2024-01-15", ruang: "Kantor Guru SMP", kodeLokasi: "SMP-R01", kategori: "Furnitur", kondisi: "Baik", keterangan: "Sandaran nyaman", status: "Tersedia", tgl: "11-Okt-2026", foto: "https://placehold.co/400x300/334155/ffffff?text=Kursi+Guru+SMP" },
+                    { id: "SMP-BRG-006", unit: "SMP", nama: "Meja Siswa SMP", merk: "Lokal", ukuran: "70x45x75 cm", bahan: "Kayu & Besi", jumlah: "32", harga: 500000, tglBeli: "2024-02-20", ruang: "Ruang Kelas 7A", kodeLokasi: "SMP-R04", kategori: "Furnitur", kondisi: "Baik", keterangan: "Rangka besi tebal", status: "Tersedia", tgl: "11-Okt-2026", foto: "https://placehold.co/400x300/2563eb/ffffff?text=Meja+Siswa+SMP" },
+                    { id: "SMP-BRG-007", unit: "SMP", nama: "Kursi Siswa SMP", merk: "Lokal", ukuran: "Standar SMP", bahan: "Kayu & Besi", jumlah: "32", harga: 230000, tglBeli: "2024-02-20", ruang: "Ruang Kelas 7A", kodeLokasi: "SMP-R04", kategori: "Furnitur", kondisi: "Baik", keterangan: "Kondisi layak pakai", status: "Tersedia", tgl: "11-Okt-2026", foto: "https://placehold.co/400x300/1e40af/ffffff?text=Kursi+Siswa+SMP" },
+                    { id: "SMP-BRG-008", unit: "SMP", nama: "Kipas Angin Dinding", merk: "Cosmos", ukuran: "16 Inch", bahan: "Plastik & Besi", jumlah: "6", harga: 320000, tglBeli: "2024-04-10", ruang: "Ruang Kelas 7A", kodeLokasi: "SMP-R04", kategori: "Elektronik", kondisi: "Baik", keterangan: "Berfungsi normal", status: "Tersedia", tgl: "11-Okt-2026", foto: "https://placehold.co/400x300/0d9488/ffffff?text=Kipas+Angin" },
+                    { id: "SMP-BRG-009", unit: "SMP", nama: "Lemari Alat Lab", merk: "Lion", ukuran: "100x50x185 cm", bahan: "Plat Besi & Kaca", jumlah: "2", harga: 2600000, tglBeli: "2024-07-05", ruang: "Laboratorium IPA SMP", kodeLokasi: "SMP-R03", kategori: "Furnitur", kondisi: "Baik", keterangan: "Penyimpanan alat praktikum", status: "Tersedia", tgl: "11-Okt-2026", foto: "https://placehold.co/400x300/475569/ffffff?text=Lemari+Lab" },
+                    { id: "SMP-BRG-010", unit: "SMP", nama: "Rak Buku Perpustakaan SMP", merk: "Informa", ukuran: "120x40x190 cm", bahan: "Besi & Kayu", jumlah: "5", harga: 1100000, tglBeli: "2024-08-12", ruang: "Perpustakaan SMP", kodeLokasi: "SMP-R05", kategori: "Furnitur", kondisi: "Baik", keterangan: "Koleksi buku pelajaran", status: "Tersedia", tgl: "11-Okt-2026", foto: "https://placehold.co/400x300/059669/ffffff?text=Rak+Buku+SMP" }
+                ],
+                peminjaman: [],
+                log: [
+                    { id: "LOG-SMP-1", tgl: "11-Okt-2026", aktivitas: "Sistem Inventaris Unit SMP siap digunakan", user: "system" }
+                ]
+            }
         };
+
+        function getActiveMemoryDb() {
+            return memoryDatabaseByUnit[currentUnit] || memoryDatabaseByUnit.SD;
+        }
 
         function updateCloudStatusUI(connected) {
             isCloudConnected = connected;
             const topBadge = document.getElementById('cloudStatusBadge');
             const panelBadge = document.getElementById('firebasePanelStatus');
+
             if (topBadge) {
                 if (connected) {
-                    topBadge.className = 'badge bg-warning-subtle text-dark border border-warning me-2 d-none d-md-inline-flex align-items-center gap-1';
-                    topBadge.innerHTML = '<i class="fas fa-fire text-warning"></i> Firebase Cloud Aktif';
+                    topBadge.className = 'badge bg-success-subtle text-success border border-success-subtle me-2 d-none d-md-inline-flex align-items-center gap-1';
+                    topBadge.innerHTML = `<i class="fas fa-cloud-check"></i> Firebase Cloud (${currentUnit})`;
                 } else {
                     topBadge.className = 'badge bg-secondary-subtle text-secondary border me-2 d-none d-md-inline-flex align-items-center gap-1';
-                    topBadge.innerHTML = '<i class="fas fa-database"></i> Penyimpanan Sesi';
+                    topBadge.innerHTML = `<i class="fas fa-database"></i> Penyimpanan Sesi (${currentUnit})`;
                 }
             }
             if (panelBadge) {
@@ -1379,18 +1629,12 @@
             }
 
             // Muat pengaturan background login lebih awal agar tampil di halaman login sebelum masuk
+            // Pulihkan sesi login & unit aktif jika pengguna me-refresh halaman
             try {
-                const resCfg = await apiRequest('getConfig');
-                if (resCfg.status === 'success' && resCfg.data) {
-                    appConfig = resCfg.data;
-                    terapkanLoginBackgroundVisual(appConfig.loginBgImage || '', appConfig.loginBgOpacity !== undefined ? appConfig.loginBgOpacity : 35);
+                const savedUnit = sessionStorage.getItem('sdit_inv_unit');
+                if (savedUnit === 'SD' || savedUnit === 'SMP') {
+                    currentUnit = savedUnit;
                 }
-            } catch (e) {
-                console.warn('Gagal memuat background login awal:', e);
-            }
-
-            // Pulihkan sesi login jika pengguna me-refresh halaman
-            try {
                 const savedSession = sessionStorage.getItem('sdit_inv_session');
                 if (savedSession) {
                     const parsedUser = JSON.parse(savedSession);
@@ -1406,12 +1650,18 @@
             }
         })();
 
+        // Setiap unit memiliki prefix koleksi terpisah di Firestore: inv_sd_* dan inv_smp_*
+        function getUnitCollectionName(baseCol) {
+            const unitPrefix = currentUnit.toLowerCase(); // 'sd' atau 'smp'
+            return baseCol.replace(/^inv_/, `inv_${unitPrefix}_`);
+        }
+
         function getPublicCollection(colName) {
-            return collection(firestoreDb, 'artifacts', currentAppId, 'public', 'data', colName);
+            return collection(firestoreDb, 'artifacts', currentAppId, 'public', 'data', getUnitCollectionName(colName));
         }
 
         function getPublicDoc(colName, docId) {
-            return doc(firestoreDb, 'artifacts', currentAppId, 'public', 'data', colName, String(docId));
+            return doc(firestoreDb, 'artifacts', currentAppId, 'public', 'data', getUnitCollectionName(colName), String(docId));
         }
 
         function formatTanggalIndo(dateObj = new Date()) {
@@ -1439,7 +1689,7 @@
                         case 'login': {
                             const snap = await getDocs(getPublicCollection('inv_users'));
                             const users = snap.docs.map(d => d.data());
-                            const pool = users.length > 0 ? users : memoryDatabase.users;
+                            const pool = users.length > 0 ? users : getActiveMemoryDb().users;
                             const found = pool.find(u => u.username === payload.username && u.password === payload.password);
                             if (!found) throw new Error('Username atau password tidak sesuai!');
                             res.data = { username: found.username, role: found.role };
@@ -1462,15 +1712,19 @@
                         }
                         case 'getBarang': {
                             const snap = await getDocs(getPublicCollection('inv_barang'));
-                            res.data = snap.docs.map(d => d.data()).sort((a, b) => String(a.id).localeCompare(String(b.id)));
+                            res.data = snap.docs
+                                .map(d => d.data())
+                                .filter(item => !item.unit || item.unit === currentUnit)
+                                .sort((a, b) => String(a.id).localeCompare(String(b.id)));
                             break;
                         }
                         case 'addBarang': {
                             const existing = await getDoc(getPublicDoc('inv_barang', payload.newId));
-                            if (existing.exists()) throw new Error(`Kode barang "${payload.newId}" sudah terdaftar di Firestore.`);
+                            if (existing.exists()) throw new Error(`Kode barang "${payload.newId}" sudah terdaftar di Unit ${currentUnit}.`);
                             const today = formatTanggalIndo();
                             const item = {
                                 id: payload.newId,
+                                unit: currentUnit,
                                 nama: payload.nama,
                                 merk: payload.merk || '-',
                                 ukuran: payload.ukuran || '-',
@@ -1483,6 +1737,7 @@
                                 kategori: payload.kategori,
                                 kondisi: payload.kondisi,
                                 keterangan: payload.keterangan || '-',
+                                foto: payload.foto || '',
                                 status: 'Tersedia',
                                 tgl: today
                             };
@@ -1503,6 +1758,7 @@
 
                             const updated = {
                                 id: payload.newId,
+                                unit: currentUnit,
                                 nama: payload.nama,
                                 merk: payload.merk || '-',
                                 ukuran: payload.ukuran || '-',
@@ -1515,6 +1771,7 @@
                                 kategori: payload.kategori,
                                 kondisi: payload.kondisi,
                                 keterangan: payload.keterangan || '-',
+                                foto: payload.foto || '',
                                 status: prevStatus,
                                 tgl: prevTgl
                             };
@@ -1540,13 +1797,16 @@
                         }
                         case 'getRuang': {
                             const snap = await getDocs(getPublicCollection('inv_ruang'));
-                            res.data = snap.docs.map(d => d.data()).sort((a, b) => String(a.id).localeCompare(String(b.id)));
+                            res.data = snap.docs
+                                .map(d => d.data())
+                                .filter(item => !item.unit || item.unit === currentUnit)
+                                .sort((a, b) => String(a.id).localeCompare(String(b.id)));
                             break;
                         }
                         case 'addRuang': {
                             const check = await getDoc(getPublicDoc('inv_ruang', payload.newId));
-                            if (check.exists()) throw new Error(`Kode lokasi "${payload.newId}" sudah ada.`);
-                            await setDoc(getPublicDoc('inv_ruang', payload.newId), { id: payload.newId, nama: payload.nama });
+                            if (check.exists()) throw new Error(`Kode lokasi "${payload.newId}" sudah ada di Unit ${currentUnit}.`);
+                            await setDoc(getPublicDoc('inv_ruang', payload.newId), { id: payload.newId, unit: currentUnit, nama: payload.nama });
                             await writeFirestoreLog(`Menambah ruang: ${payload.nama} (${payload.newId})`, currentUser.username);
                             res.message = 'Data ruang berhasil tersimpan di Firebase Firestore!';
                             break;
@@ -1555,7 +1815,7 @@
                             if (payload.newId !== payload.originalId) {
                                 await deleteDoc(getPublicDoc('inv_ruang', payload.originalId));
                             }
-                            await setDoc(getPublicDoc('inv_ruang', payload.newId), { id: payload.newId, nama: payload.nama });
+                            await setDoc(getPublicDoc('inv_ruang', payload.newId), { id: payload.newId, unit: currentUnit, nama: payload.nama });
                             res.message = 'Data ruang berhasil diperbarui di Firebase Firestore!';
                             break;
                         }
@@ -1566,7 +1826,10 @@
                         }
                         case 'getPeminjaman': {
                             const snap = await getDocs(getPublicCollection('inv_peminjaman'));
-                            res.data = snap.docs.map(d => d.data()).sort((a, b) => String(b.id).localeCompare(String(a.id)));
+                            res.data = snap.docs
+                                .map(d => d.data())
+                                .filter(item => !item.unit || item.unit === currentUnit)
+                                .sort((a, b) => String(b.id).localeCompare(String(a.id)));
                             break;
                         }
                         case 'pinjamBarang': {
@@ -1578,6 +1841,7 @@
                             const trxId = 'TRX-' + Date.now().toString().slice(-6);
                             const trx = {
                                 id: trxId,
+                                unit: currentUnit,
                                 barangId: brg.id,
                                 barangNama: brg.nama,
                                 barangRuang: brg.ruang || '-',
@@ -1626,17 +1890,17 @@
                         case 'getUsers': {
                             const snap = await getDocs(getPublicCollection('inv_users'));
                             const users = snap.docs.map(d => d.data());
-                            res.data = users.length > 0 ? users : memoryDatabase.users;
+                            res.data = users.length > 0 ? users : getActiveMemoryDb().users;
                             break;
                         }
                         case 'getConfig': {
                             const snap = await getDoc(getPublicDoc('inv_config', 'main'));
-                            res.data = snap.exists() ? snap.data() : memoryDatabase.config;
+                            res.data = snap.exists() ? snap.data() : getActiveMemoryDb().config;
                             break;
                         }
                         case 'saveConfig': {
                             await setDoc(getPublicDoc('inv_config', 'main'), payload);
-                            res.message = 'Konfigurasi sekolah berhasil disimpan ke Firebase Firestore!';
+                            res.message = `Konfigurasi Unit ${currentUnit} berhasil disimpan ke Firebase Firestore!`;
                             break;
                         }
                         default:
@@ -1648,11 +1912,11 @@
                 }
             }
 
-            // MODE PENYIMPANAN SESI IN-MEMORY (DEFAULT SAAT PREVIEW)
+            // MODE PENYIMPANAN SESI IN-MEMORY TERPISAH PER UNIT (SD / SMP)
             return new Promise((resolve) => {
                 setTimeout(() => {
                     try {
-                        const db = memoryDatabase;
+                        const db = getActiveMemoryDb();
                         let res = { status: 'success', data: null, message: '' };
 
                         switch (action) {
@@ -1694,6 +1958,7 @@
                                     kategori: payload.kategori,
                                     kondisi: payload.kondisi,
                                     keterangan: payload.keterangan || '-',
+                                    foto: payload.foto || '',
                                     status: 'Tersedia',
                                     tgl: today
                                 };
@@ -1722,7 +1987,8 @@
                                     kodeLokasi: payload.kodeLokasi || '',
                                     kategori: payload.kategori,
                                     kondisi: payload.kondisi,
-                                    keterangan: payload.keterangan || '-'
+                                    keterangan: payload.keterangan || '-',
+                                    foto: payload.foto || ''
                                 };
                                 db.log.unshift({ tgl: formatTanggalIndo(), aktivitas: `Memperbarui barang: ${payload.nama}`, user: currentUser.username });
                                 res.message = 'Perubahan data barang berhasil disimpan!';
@@ -1853,6 +2119,9 @@
         // =====================================================================
         let currentUser = null;
         let appConfig = {};
+        let tempLogoDataUrl = '';
+        let tempFotoBarangDataUrl = '';
+        let daftarFotoPemeliharaan = [];
         let rawBarangList = [];
         let currentFilteredBarangList = [];
         let listTransaksiPeminjaman = [];
@@ -1896,6 +2165,7 @@
 
                     const pageKey = this.getAttribute('data-page');
                     const target = document.getElementById('page-' + pageKey);
+                    if (!target) return;
                     target.classList.remove('hidden');
                     void target.offsetWidth;
                     target.classList.add('fade-in');
@@ -1910,11 +2180,13 @@
 
             document.getElementById('loginForm').addEventListener('submit', async (e) => {
                 e.preventDefault();
+                const selectedUnit = document.getElementById('loginUnitSelect').value || 'SD';
                 const username = document.getElementById('loginUsername').value.trim();
                 const password = document.getElementById('loginPassword').value;
                 const errorBox = document.getElementById('loginError');
                 const btn = e.target.querySelector('button');
 
+                currentUnit = selectedUnit;
                 errorBox.classList.add('hidden');
                 btn.disabled = true;
                 btn.innerHTML = '<i class="fas fa-spinner fa-spin me-2"></i> Memproses...';
@@ -1926,6 +2198,7 @@
                 if (res.status === 'success') {
                     currentUser = res.data;
                     try {
+                        sessionStorage.setItem('sdit_inv_unit', currentUnit);
                         sessionStorage.setItem('sdit_inv_session', JSON.stringify(currentUser));
                     } catch (err) {
                         console.warn('Session storage tidak tersedia:', err);
@@ -1952,37 +2225,78 @@
             });
         });
 
-        function customAlert(msg) {
-            document.getElementById('alertMessage').textContent = msg;
-            window.bsModals.modalAlert.show();
+        async function gantiUnitAktif(unitBaru) {
+            if (unitBaru !== 'SD' && unitBaru !== 'SMP') return;
+            currentUnit = unitBaru;
+            // Bersihkan seluruh cache tampilan agar data SD dan SMP tidak pernah tercampur di memori UI
+            rawBarangList = [];
+            currentFilteredBarangList = [];
+            cachedRuangList = [];
+            listTransaksiPeminjaman = [];
+            daftarFotoPemeliharaan = [];
+            if (typeof renderPreviewFotoPemeliharaan === 'function') renderPreviewFotoPemeliharaan();
+            const elPendahuluan = document.getElementById('suratPendahuluan');
+            if (elPendahuluan) elPendahuluan.value = '';
+
+            try {
+                sessionStorage.setItem('sdit_inv_unit', currentUnit);
+            } catch (e) {}
+            await initializeApp();
+            customAlert(`Berhasil beralih ke Sistem Inventaris Unit ${currentUnit} (${currentUnit === 'SD' ? 'SDIT GUNUNG JATI' : 'SMPIT GUNUNG JATI'}).`);
         }
+        window.gantiUnitAktif = gantiUnitAktif;
+
+        function customAlert(msg) {
+            const msgEl = document.getElementById('alertMessage');
+            if (msgEl) msgEl.textContent = msg;
+            if (window.bsModals && window.bsModals.modalAlert) {
+                window.bsModals.modalAlert.show();
+            }
+        }
+        window.customAlert = customAlert;
 
         function customConfirm(msg, callback) {
-            document.getElementById('confirmMessage').textContent = msg;
+            const msgEl = document.getElementById('confirmMessage');
+            if (msgEl) msgEl.textContent = msg;
             const btnOk = document.getElementById('btnConfirmOk');
-            const clonedBtn = btnOk.cloneNode(true);
-            btnOk.parentNode.replaceChild(clonedBtn, btnOk);
-
-            clonedBtn.addEventListener('click', () => {
-                window.bsModals.modalConfirm.hide();
-                callback();
-            });
-            window.bsModals.modalConfirm.show();
+            if (btnOk) {
+                const newBtn = btnOk.cloneNode(true);
+                btnOk.parentNode.replaceChild(newBtn, btnOk);
+                newBtn.addEventListener('click', () => {
+                    window.bsModals.modalConfirm.hide();
+                    if (typeof callback === 'function') callback();
+                });
+            }
+            if (window.bsModals && window.bsModals.modalConfirm) {
+                window.bsModals.modalConfirm.show();
+            }
         }
+        window.customConfirm = customConfirm;
 
         async function initializeApp() {
             updateCloudStatusUI(isCloudConnected);
 
-            const res = await apiRequest('getConfig');
-            if (res.status === 'success') {
-                appConfig = res.data;
+            const unitBadge = document.getElementById('currentUnitBadge');
+            if (unitBadge) unitBadge.textContent = `UNIT ${currentUnit}`;
+            document.querySelectorAll('.badge-unit-indicator').forEach(el => {
+                el.textContent = `UNIT ${currentUnit}`;
+                el.className = currentUnit === 'SMP'
+                    ? 'badge bg-warning text-dark ms-1 badge-unit-indicator'
+                    : 'badge bg-info text-dark ms-1 badge-unit-indicator';
+            });
+            const unitSwitcher = document.getElementById('topbarUnitSwitcher');
+            if (unitSwitcher) unitSwitcher.value = currentUnit;
+
+            const configRes = await apiRequest('getConfig');
+            if (configRes.status === 'success' && configRes.data) {
+                appConfig = configRes.data;
                 document.getElementById('schoolNameSidebar').textContent = appConfig.sekolah;
                 document.getElementById('schoolLogoSidebar').src = appConfig.logoUrl;
                 document.getElementById('topbarAvatar').src = appConfig.logoUrl;
 
+                tempLogoDataUrl = appConfig.logoUrl || '';
+                previewConfigLogo(tempLogoDataUrl);
                 document.getElementById('configSchoolName').value = appConfig.sekolah;
-                document.getElementById('configSchoolLogo').value = appConfig.logoUrl;
-                previewConfigLogo(appConfig.logoUrl);
                 document.getElementById('configKepsek').value = appConfig.kepsek;
                 document.getElementById('configNip').value = appConfig.nip;
                 document.getElementById('configSarpras').value = appConfig.sarpras;
@@ -2023,6 +2337,7 @@
             else if (page === 'ruang') await loadDataRuang();
             else if (page === 'peminjaman') await loadDataPeminjaman();
             else if (page === 'laporan') await populateLaporanRuangSelect();
+            else if (page === 'surat-laporan') await siapkanHalamanSuratLaporan();
             else if (page === 'admin' && currentUser.role === 'admin') await loadAdminData();
         }
 
@@ -2045,8 +2360,56 @@
         }
         window.previewConfigLogo = previewConfigLogo;
 
+        function handleUploadLogoSekolah(event) {
+            const file = event.target.files && event.target.files[0];
+            if (!file) return;
+            if (!file.type.startsWith('image/')) {
+                event.target.value = '';
+                return customAlert('Harap pilih file gambar (JPG, PNG, atau WebP)!');
+            }
+            const reader = new FileReader();
+            reader.onload = function (e) {
+                const img = new Image();
+                img.onload = function () {
+                    const canvas = document.createElement('canvas');
+                    const maxDim = 256;
+                    let w = img.width;
+                    let h = img.height;
+                    if (w > maxDim || h > maxDim) {
+                        if (w > h) {
+                            h = Math.round((h * maxDim) / w);
+                            w = maxDim;
+                        } else {
+                            w = Math.round((w * maxDim) / h);
+                            h = maxDim;
+                        }
+                    }
+                    canvas.width = w;
+                    canvas.height = h;
+                    const ctx = canvas.getContext('2d');
+                    ctx.drawImage(img, 0, 0, w, h);
+                    tempLogoDataUrl = canvas.toDataURL('image/png');
+                    previewConfigLogo(tempLogoDataUrl);
+                };
+                img.src = e.target.result;
+            };
+            reader.readAsDataURL(file);
+        }
+        window.handleUploadLogoSekolah = handleUploadLogoSekolah;
+
+        function resetLogoSekolah() {
+            const defaultLogo = currentUnit === 'SMP'
+                ? 'https://placehold.co/80x80/ffffff/0f172a?text=SMPIT'
+                : 'https://placehold.co/80x80/ffffff/1e293b?text=SDIT';
+            tempLogoDataUrl = defaultLogo;
+            const fileInput = document.getElementById('inputLogoUpload');
+            if (fileInput) fileInput.value = '';
+            previewConfigLogo(defaultLogo);
+        }
+        window.resetLogoSekolah = resetLogoSekolah;
+
         async function saveConfig() {
-            const newLogo = document.getElementById('configSchoolLogo').value.trim() || appConfig.logoUrl;
+            const newLogo = tempLogoDataUrl || appConfig.logoUrl;
             const payload = {
                 ...appConfig,
                 sekolah: document.getElementById('configSchoolName').value.trim() || 'SDIT GUNUNG JATI',
@@ -2144,10 +2507,13 @@
                 const statusBadge = b.status === 'Tersedia' ? 'bg-success' : 'bg-warning text-dark';
                 const kondisiBadge = b.kondisi === 'Baik' ? 'bg-info text-dark' : 'bg-danger';
                 const hargaFmt = b.harga > 0 ? new Intl.NumberFormat('id-ID', { style: 'currency', currency: 'IDR', maximumFractionDigits: 0 }).format(b.harga) : '-';
+                const thumbHtml = b.foto
+                    ? `<img src="${b.foto}" alt="Foto" class="rounded border me-2" style="width: 32px; height: 32px; object-fit: cover;">`
+                    : '';
                 tbody.innerHTML += `
                     <tr>
                         <td class="fw-bold">${b.id}</td>
-                        <td>${b.nama}</td>
+                        <td><div class="d-flex align-items-center">${thumbHtml}<span>${b.nama}</span></div></td>
                         <td>${b.merk || '-'}</td>
                         <td>${b.kategori || '-'}</td>
                         <td>${b.ruang || '-'} ${b.kodeLokasi ? `<span class="badge bg-secondary">${b.kodeLokasi}</span>` : ''}</td>
@@ -2192,37 +2558,161 @@
         }
         window.handleKategoriChange = handleKategoriChange;
 
-        async function onInputRuangChange(val) {
-            const res = await apiRequest('getRuang');
-            const found = (res.data || []).find(r => r.nama.toLowerCase() === (val || '').toLowerCase().trim());
-            if (found) document.getElementById('inputKodeLokasi').value = found.id;
-        }
-        window.onInputRuangChange = onInputRuangChange;
+        function pilihTemplateNamaBarang(selectEl) {
+            const val = selectEl.value;
+            const inputNama = document.getElementById('inputNamaBarang');
+            const selectKategori = document.getElementById('inputKategori');
+            const wrapperLainnya = document.getElementById('wrapperKategoriLainnya');
 
-        async function populateDatalistRuang() {
+            if (!val) return;
+
+            if (val === '__MANUAL__') {
+                inputNama.value = '';
+                inputNama.focus();
+                return;
+            }
+
+            inputNama.value = val;
+
+            // Otomatis sesuaikan kategori berdasarkan jenis barang ruang kelas
+            const mapKategori = {
+                'Meja Guru': 'Furnitur',
+                'Meja Siswa': 'Furnitur',
+                'Kursi Guru': 'Furnitur',
+                'Kursi Siswa': 'Furnitur',
+                'Papan Tulis': 'Furnitur',
+                'Lemari': 'Furnitur',
+                'Rak Buku': 'Furnitur',
+                'AC': 'Elektronik',
+                'Kipas Angin': 'Elektronik',
+                'Proyektor LCD': 'Elektronik',
+                'Foto Presiden dan Wakil Presiden': 'Pajangan',
+                'Lambang Garuda Pancasila': 'Pajangan',
+                'Jam Dinding': 'Pajangan',
+                'Papan Absensi / Administrasi': 'Pajangan',
+                'Tempat Sampah': 'ATK'
+            };
+
+            if (mapKategori[val] && selectKategori) {
+                selectKategori.value = mapKategori[val];
+                if (wrapperLainnya) wrapperLainnya.classList.add('hidden');
+            }
+        }
+        window.pilihTemplateNamaBarang = pilihTemplateNamaBarang;
+
+        let cachedRuangList = [];
+
+        function onSelectRuangChange(selectEl) {
+            const selectedOption = selectEl.options[selectEl.selectedIndex];
+            const kodeInput = document.getElementById('inputKodeLokasi');
+            if (selectedOption && selectedOption.dataset.kode) {
+                kodeInput.value = selectedOption.dataset.kode;
+            } else {
+                const found = cachedRuangList.find(r => r.nama.toLowerCase() === (selectEl.value || '').toLowerCase().trim());
+                kodeInput.value = found ? found.id : '';
+            }
+        }
+        window.onSelectRuangChange = onSelectRuangChange;
+
+        async function populateDropdownRuang(selectedRuang = '', fallbackKode = '') {
             const res = await apiRequest('getRuang');
-            const datalist = document.getElementById('datalistRuang');
-            if (datalist && res.status === 'success') {
-                datalist.innerHTML = (res.data || []).map(r => `<option value="${r.nama}">${r.nama} (${r.id})</option>`).join('');
+            const selectEl = document.getElementById('inputRuang');
+            const kodeInput = document.getElementById('inputKodeLokasi');
+            if (!selectEl) return;
+
+            cachedRuangList = res.status === 'success' ? (res.data || []) : [];
+
+            let optionsHtml = '<option value="">-- Pilih Ruang Penempatan --</option>';
+            let matchedKode = '';
+
+            cachedRuangList.forEach(r => {
+                const isSelected = selectedRuang && r.nama.toLowerCase() === selectedRuang.toLowerCase().trim();
+                if (isSelected) matchedKode = r.id;
+                optionsHtml += `<option value="${r.nama}" data-kode="${r.id}" ${isSelected ? 'selected' : ''}>${r.nama} (${r.id})</option>`;
+            });
+
+            // Jika saat edit terdapat nama ruang lama yang belum ada di master ruang, tetap tampilkan agar tidak hilang
+            if (selectedRuang && !matchedKode) {
+                matchedKode = fallbackKode || '';
+                optionsHtml += `<option value="${selectedRuang}" data-kode="${matchedKode}" selected>${selectedRuang}${matchedKode ? ` (${matchedKode})` : ''}</option>`;
+            }
+
+            selectEl.innerHTML = optionsHtml;
+            if (kodeInput) {
+                kodeInput.value = matchedKode || fallbackKode || '';
             }
         }
 
         async function siapkanTambahBarang() {
             document.getElementById('formBarang').reset();
             document.getElementById('originalIdBarang').value = '';
+            if (document.getElementById('selectTemplateNamaBarang')) {
+                document.getElementById('selectTemplateNamaBarang').value = '';
+            }
             document.getElementById('inputJumlah').value = '1';
+            document.getElementById('inputKodeLokasi').value = '';
             document.getElementById('wrapperKategoriLainnya').classList.add('hidden');
-            await populateDatalistRuang();
+            hapusFotoBarangModal();
+            await populateDropdownRuang();
             document.getElementById('modalBarangTitle').textContent = 'Tambah Data Barang';
             window.bsModals.modalBarang.show();
         }
 
+        function handleUploadFotoBarang(event) {
+            const file = event.target.files && event.target.files[0];
+            if (!file) return;
+            if (!file.type.startsWith('image/')) {
+                event.target.value = '';
+                return customAlert('Harap pilih file gambar (JPG, PNG, atau WebP)!');
+            }
+            const reader = new FileReader();
+            reader.onload = function (e) {
+                const img = new Image();
+                img.onload = function () {
+                    const canvas = document.createElement('canvas');
+                    const maxDim = 640;
+                    let w = img.width, h = img.height;
+                    if (w > maxDim || h > maxDim) {
+                        if (w > h) { h = Math.round((h * maxDim) / w); w = maxDim; }
+                        else { w = Math.round((w * maxDim) / h); h = maxDim; }
+                    }
+                    canvas.width = w;
+                    canvas.height = h;
+                    canvas.getContext('2d').drawImage(img, 0, 0, w, h);
+                    tempFotoBarangDataUrl = canvas.toDataURL('image/jpeg', 0.78);
+
+                    const prev = document.getElementById('previewFotoBarangModal');
+                    const btnHapus = document.getElementById('btnHapusFotoBarangModal');
+                    if (prev) { prev.src = tempFotoBarangDataUrl; prev.style.display = 'inline-block'; }
+                    if (btnHapus) btnHapus.style.display = 'inline-block';
+                };
+                img.src = e.target.result;
+            };
+            reader.readAsDataURL(file);
+        }
+        window.handleUploadFotoBarang = handleUploadFotoBarang;
+
+        function hapusFotoBarangModal() {
+            tempFotoBarangDataUrl = '';
+            const inp = document.getElementById('inputFotoBarang');
+            const prev = document.getElementById('previewFotoBarangModal');
+            const btnHapus = document.getElementById('btnHapusFotoBarangModal');
+            if (inp) inp.value = '';
+            if (prev) { prev.src = ''; prev.style.display = 'none'; }
+            if (btnHapus) btnHapus.style.display = 'none';
+        }
+        window.hapusFotoBarangModal = hapusFotoBarangModal;
+
         async function siapkanEditBarang(id) {
             const b = rawBarangList.find(item => item.id === id);
             if (!b) return;
-            await populateDatalistRuang();
             document.getElementById('originalIdBarang').value = b.id;
             document.getElementById('inputIdBarang').value = b.id;
+            const selectTemplate = document.getElementById('selectTemplateNamaBarang');
+            if (selectTemplate) {
+                const matchOpt = Array.from(selectTemplate.options).find(opt => opt.value.toLowerCase() === (b.nama || '').toLowerCase());
+                selectTemplate.value = matchOpt ? matchOpt.value : '';
+            }
             document.getElementById('inputNamaBarang').value = b.nama;
             document.getElementById('inputMerk').value = b.merk !== '-' ? b.merk : '';
             document.getElementById('inputUkuran').value = b.ukuran !== '-' ? b.ukuran : '';
@@ -2230,8 +2720,7 @@
             document.getElementById('inputJumlah').value = b.jumlah || '1';
             document.getElementById('inputHarga').value = b.harga || '';
             document.getElementById('inputTglBeli').value = b.tglBeli || '';
-            document.getElementById('inputRuang').value = b.ruang || '';
-            document.getElementById('inputKodeLokasi').value = b.kodeLokasi || '';
+            await populateDropdownRuang(b.ruang || '', b.kodeLokasi || '');
 
             const defaultCats = ['Furnitur', 'Elektronik', 'Alat Lab', 'ATK', 'Pajangan'];
             if (defaultCats.includes(b.kategori)) {
@@ -2242,8 +2731,20 @@
                 document.getElementById('wrapperKategoriLainnya').classList.remove('hidden');
                 document.getElementById('inputKategoriLainnya').value = b.kategori || '';
             }
-            document.getElementById('inputKondisi').value = b.kondisi;
+
+            document.getElementById('inputKondisi').value = b.kondisi || 'Baik';
             document.getElementById('inputKeterangan').value = b.keterangan !== '-' ? b.keterangan : '';
+
+            tempFotoBarangDataUrl = b.foto || '';
+            const prev = document.getElementById('previewFotoBarangModal');
+            const btnHapus = document.getElementById('btnHapusFotoBarangModal');
+            if (tempFotoBarangDataUrl) {
+                if (prev) { prev.src = tempFotoBarangDataUrl; prev.style.display = 'inline-block'; }
+                if (btnHapus) btnHapus.style.display = 'inline-block';
+            } else {
+                hapusFotoBarangModal();
+            }
+
             document.getElementById('modalBarangTitle').textContent = 'Edit Data Barang';
             window.bsModals.modalBarang.show();
         }
@@ -2258,7 +2759,7 @@
 
             if (kategori === 'Lainnya') {
                 kategori = document.getElementById('inputKategoriLainnya').value.trim();
-                if (!kategori) return customAlert('Harap masukkan nama kategori baru!');
+                if (!kategori) return customAlert('Harap ketik nama kategori baru!');
             }
             if (!newId || !nama || !ruang) return customAlert('Kode Barang, Nama Barang, dan Ruang wajib diisi!');
 
@@ -2276,7 +2777,8 @@
                 kodeLokasi: document.getElementById('inputKodeLokasi').value.trim(),
                 kategori,
                 kondisi: document.getElementById('inputKondisi').value,
-                keterangan: document.getElementById('inputKeterangan').value.trim()
+                keterangan: document.getElementById('inputKeterangan').value.trim(),
+                foto: tempFotoBarangDataUrl || ''
             };
 
             const res = await apiRequest(originalId ? 'editBarang' : 'addBarang', payload);
@@ -2752,24 +3254,25 @@
                 return customAlert('Hubungkan koneksi Firebase Firestore terlebih dahulu sebelum mengunggah data awal!');
             }
 
-            customConfirm(`Unggah ${memoryDatabase.barang.length} barang dan ${memoryDatabase.ruang.length} ruang ke Firebase Firestore?`, async () => {
+            const activeDb = getActiveMemoryDb();
+            customConfirm(`Unggah ${activeDb.barang.length} barang dan ${activeDb.ruang.length} ruang untuk Unit ${currentUnit} ke Firebase Firestore?`, async () => {
                 try {
                     const batch = writeBatch(firestoreDb);
-                    memoryDatabase.ruang.forEach(r => {
+                    activeDb.ruang.forEach(r => {
                         batch.set(getPublicDoc('inv_ruang', r.id), r);
                     });
-                    memoryDatabase.barang.forEach(b => {
+                    activeDb.barang.forEach(b => {
                         batch.set(getPublicDoc('inv_barang', b.id), b);
                     });
-                    memoryDatabase.users.forEach(u => {
+                    activeDb.users.forEach(u => {
                         batch.set(getPublicDoc('inv_users', u.id), u);
                     });
-                    batch.set(getPublicDoc('inv_config', 'main'), memoryDatabase.config);
+                    batch.set(getPublicDoc('inv_config', 'main'), activeDb.config);
 
                     await batch.commit();
-                    await writeFirestoreLog('Sinkronisasi massal data awal ke Firebase Firestore', currentUser.username);
+                    await writeFirestoreLog(`Sinkronisasi massal data awal Unit ${currentUnit} ke Firebase Firestore`, currentUser.username);
                     await loadDashboard();
-                    customAlert('Seluruh data berhasil diunggah dan tersimpan di Firebase Firestore!');
+                    customAlert(`Seluruh data Unit ${currentUnit} berhasil diunggah dan tersimpan di Firebase Firestore!`);
                 } catch (err) {
                     customAlert('Gagal mengunggah ke Firestore: ' + err.message);
                 }
@@ -2790,8 +3293,8 @@
         function backupDataSistem() {
             try {
                 const dateStamp = new Date().toISOString().slice(0, 10);
-                const fileName = `Backup_Inventaris_SDIT_Gunung_Jati_${dateStamp}.json`;
-                const blob = new Blob([JSON.stringify(memoryDatabase, null, 2)], { type: 'application/json' });
+                const fileName = `Backup_Inventaris_Unit_${currentUnit}_${dateStamp}.json`;
+                const blob = new Blob([JSON.stringify(getActiveMemoryDb(), null, 2)], { type: 'application/json' });
                 const url = URL.createObjectURL(blob);
                 const a = document.createElement('a');
                 a.href = url;
@@ -2800,7 +3303,7 @@
                 a.click();
                 document.body.removeChild(a);
                 URL.revokeObjectURL(url);
-                customAlert(`File cadangan "${fileName}" berhasil diunduh.`);
+                customAlert(`File cadangan Unit ${currentUnit} ("${fileName}") berhasil diunduh.`);
             } catch (e) {
                 customAlert('Gagal membuat file backup: ' + e.message);
             }
@@ -2818,10 +3321,10 @@
                     if (!parsed || !Array.isArray(parsed.barang)) {
                         throw new Error('Format file backup tidak valid.');
                     }
-                    customConfirm(`Pulihkan data dari "${file.name}"? Data saat ini akan ditimpa.`, async () => {
-                        memoryDatabase = parsed;
+                    customConfirm(`Pulihkan data Unit ${currentUnit} dari "${file.name}"? Data unit saat ini akan ditimpa.`, async () => {
+                        memoryDatabaseByUnit[currentUnit] = parsed;
                         await initializeApp();
-                        customAlert('Data inventaris berhasil dipulihkan!');
+                        customAlert(`Data inventaris Unit ${currentUnit} berhasil dipulihkan!`);
                     });
                 } catch (err) {
                     customAlert('Gagal memulihkan file: ' + err.message);
@@ -3037,7 +3540,7 @@
                 theme: 'grid',
                 margin: { left: 15, right: 15, bottom: 25 },
                 headStyles: {
-                    fillColor: [30, 41, 59],
+                    fillColor: [37, 99, 235],
                     textColor: [255, 255, 255],
                     fontSize: 8,
                     halign: 'center',
@@ -3067,6 +3570,44 @@
                 sigY = 25;
             }
             createSignature(doc, sigY);
+
+            // Lampiran Foto Barang Tersedia (Jika ada barang yang memiliki foto)
+            const barangBerfoto = dataFiltered.filter(item => item.foto && item.foto.startsWith('data:image/'));
+            if (barangBerfoto.length > 0) {
+                doc.addPage('a4', 'landscape');
+                let fy = 18;
+                doc.setFont("helvetica", "bold");
+                doc.setFontSize(11);
+                doc.text("LAMPIRAN DOKUMENTASI FOTO BARANG INVENTARIS", pageWidth / 2, fy, { align: "center" });
+                fy += 8;
+
+                const colWidth = (pageWidth - 40) / 3;
+                const imgW = colWidth - 8;
+                const imgH = 44;
+
+                barangBerfoto.forEach((item, idx) => {
+                    const col = idx % 3;
+                    if (idx > 0 && col === 0) {
+                        fy += imgH + 20;
+                    }
+                    if (fy + imgH + 16 > pageHeight - 15) {
+                        doc.addPage('a4', 'landscape');
+                        fy = 20;
+                    }
+                    const xPos = 15 + col * (colWidth + 5);
+                    doc.setDrawColor(200);
+                    doc.rect(xPos, fy, colWidth, imgH + 14);
+                    try {
+                        doc.addImage(item.foto, 'JPEG', xPos + 4, fy + 3, imgW, imgH);
+                    } catch (e) {}
+                    doc.setFont("helvetica", "bold");
+                    doc.setFontSize(8);
+                    doc.text(`${item.id} - ${item.nama}`, xPos + colWidth / 2, fy + imgH + 7, { align: "center" });
+                    doc.setFont("helvetica", "normal");
+                    doc.setFontSize(7);
+                    doc.text(`${item.ruang || '-'} (${item.kondisi || 'Baik'})`, xPos + colWidth / 2, fy + imgH + 11.5, { align: "center" });
+                });
+            }
 
             JsBarcode("#barcodeCanvas", "INV-SDIT-" + Date.now(), { format: "CODE128", displayValue: false, width: 1.5, height: 35 });
             const barcodeImg = document.getElementById("barcodeCanvas").toDataURL("image/jpeg");
@@ -3115,7 +3656,7 @@
                 body: rows,
                 theme: 'grid',
                 margin: { left: 15, right: 15 },
-                headStyles: { fillColor: [30, 41, 59], halign: 'center' },
+                headStyles: { fillColor: [37, 99, 235], halign: 'center' },
                 columnStyles: {
                     0: { halign: 'center', cellWidth: 14 },
                     1: { halign: 'center', cellWidth: 32 },
@@ -3128,6 +3669,937 @@
             doc.save('Daftar_Ruangan_SDIT_Gunung_Jati.pdf');
         }
         window.cetakLaporanRuangPDF = cetakLaporanRuangPDF;
+
+        // =====================================================================
+        // 9. SURAT LAPORAN SARPRAS RESMI (PENDAHULUAN HINGGA PENUTUP)
+        // =====================================================================
+        function muatTemplateSuratLaporan() {
+            const namaSekolah = appConfig.sekolah || (currentUnit === 'SD' ? 'SDIT GUNUNG JATI' : 'SMPIT GUNUNG JATI');
+            const tahunIni = new Date().getFullYear();
+
+            document.getElementById('suratNomor').value = `042/SARPRAS-${currentUnit}/${tahunIni}`;
+            document.getElementById('suratLampiran').value = '1 (Satu) Berkas Rekapitulasi Aset';
+            document.getElementById('suratPeriode').value = `Tahun Ajaran ${tahunIni}/${tahunIni + 1}`;
+            document.getElementById('suratPerihal').value = `Laporan Kondisi dan Inventarisasi Sarana Prasarana ${namaSekolah}`;
+            document.getElementById('suratTujuan').value = 'Ketua Yayasan Pendidikan Islam Gunung Jati';
+
+            document.getElementById('suratPendahuluan').value =
+                `Puji syukur ke hadirat Allah SWT atas segala limpahan rahmat dan karunia-Nya sehingga kegiatan pengelolaan, pemeliharaan, serta pendataan sarana dan prasarana pendidikan di ${namaSekolah} dapat berjalan dengan tertib dan lancar.\n\n` +
+                `Sarana dan prasarana merupakan komponen penunjang utama dalam terselenggaranya proses kegiatan belajar mengajar (KBM) yang efektif, aman, dan nyaman. Oleh karena itu, diperlukan pencatatan aset secara berkala guna memantau ketersediaan, kelayakan fungsi, serta kebutuhan pengembangan fasilitas sekolah.`;
+
+            document.getElementById('suratTujuanLaporan').value =
+                `1. Memberikan gambaran menyeluruh mengenai jumlah, kondisi fisik, dan distribusi aset inventaris di lingkungan ${namaSekolah}.\n` +
+                `2. Menjadi bahan evaluasi dan dasar pengambilan kebijakan dalam perencanaan pengadaan maupun perbaikan sarana prasarana pada periode berikutnya.\n` +
+                `3. Mewujudkan tertib administrasi dan akuntabilitas pengelolaan aset milik yayasan dan sekolah.`;
+
+            document.getElementById('suratNarasiKondisi').value =
+                `Berdasarkan hasil pendataan dan verifikasi fisik aset pada seluruh ruangan di ${namaSekolah}, diperoleh rekapitulasi kondisi sarana dan prasarana sebagai berikut:`;
+
+            document.getElementById('suratTindakLanjut').value =
+                `1. Melakukan perawatan rutin terhadap perangkat elektronik (AC, proyektor, komputer) serta perlengkapan mebelair ruang kelas.\n` +
+                `2. Mengajukan perbaikan segera untuk unit barang yang mengalami kerusakan ringan/sedang agar dapat kembali digunakan secara optimal.\n` +
+                `3. Mengusulkan penambahan sarana penunjang pembelajaran sesuai pertumbuhan jumlah peserta didik pada tahun ajaran mendatang.`;
+
+            document.getElementById('suratPenutup').value =
+                `Demikian laporan sarana dan prasarana ${namaSekolah} ini kami susun dan sampaikan dengan sebenar-benarnya sebagai bentuk pertanggungjawaban pelaksanaan tugas bidang sarana dan prasarana. Atas perhatian, dukungan, dan arahan Bapak/Ibu, kami ucapkan terima kasih.`;
+        }
+        window.muatTemplateSuratLaporan = muatTemplateSuratLaporan;
+
+        function handleUploadFotoPemeliharaan(event) {
+            const files = Array.from(event.target.files || []);
+            if (files.length === 0) return;
+
+            files.forEach(file => {
+                if (!file.type.startsWith('image/')) return;
+                const reader = new FileReader();
+                reader.onload = function (e) {
+                    const img = new Image();
+                    img.onload = function () {
+                        const canvas = document.createElement('canvas');
+                        const maxDim = 800;
+                        let w = img.width, h = img.height;
+                        if (w > maxDim || h > maxDim) {
+                            if (w > h) { h = Math.round((h * maxDim) / w); w = maxDim; }
+                            else { w = Math.round((w * maxDim) / h); h = maxDim; }
+                        }
+                        canvas.width = w;
+                        canvas.height = h;
+                        canvas.getContext('2d').drawImage(img, 0, 0, w, h);
+                        const compressed = canvas.toDataURL('image/jpeg', 0.8);
+                        const defaultCaption = file.name.replace(/\.[^/.]+$/, '').replace(/[-_]/g, ' ');
+                        daftarFotoPemeliharaan.push({
+                            id: 'FPR-' + Date.now() + '-' + Math.floor(Math.random() * 1000),
+                            dataUrl: compressed,
+                            keterangan: defaultCaption
+                        });
+                        renderPreviewFotoPemeliharaan();
+                    };
+                    img.src = e.target.result;
+                };
+                reader.readAsDataURL(file);
+            });
+            event.target.value = '';
+        }
+        window.handleUploadFotoPemeliharaan = handleUploadFotoPemeliharaan;
+
+        function renderPreviewFotoPemeliharaan() {
+            const container = document.getElementById('listPreviewFotoPemeliharaan');
+            if (!container) return;
+            if (daftarFotoPemeliharaan.length === 0) {
+                container.innerHTML = '';
+                return;
+            }
+            container.innerHTML = daftarFotoPemeliharaan.map((f, idx) => `
+                <div class="col-md-4 col-6">
+                    <div class="border rounded-3 p-2 bg-white h-100 d-flex flex-column justify-content-between">
+                        <div class="position-relative mb-2">
+                            <img src="${f.dataUrl}" class="w-100 rounded" style="height: 95px; object-fit: cover;" alt="Dokumentasi">
+                            <button type="button" class="btn btn-danger btn-sm position-absolute top-0 end-0 m-1 py-0 px-1" onclick="hapusFotoPemeliharaan(${idx})" title="Hapus">
+                                <i class="fas fa-times"></i>
+                            </button>
+                        </div>
+                        <input type="text" class="form-control form-control-sm" value="${f.keterangan}" placeholder="Keterangan foto..." oninput="daftarFotoPemeliharaan[${idx}].keterangan = this.value">
+                    </div>
+                </div>
+            `).join('');
+        }
+
+        function hapusFotoPemeliharaan(idx) {
+            daftarFotoPemeliharaan.splice(idx, 1);
+            renderPreviewFotoPemeliharaan();
+        }
+        window.hapusFotoPemeliharaan = hapusFotoPemeliharaan;
+
+        function kumpulkanSemuaLampiranFoto(listBarang) {
+            const sertakanFotoBarang = document.getElementById('suratSertakanFotoBarang')?.checked;
+            const gabungan = [];
+
+            // 1. Foto Pemeliharaan yang diunggah langsung
+            daftarFotoPemeliharaan.forEach((f, i) => {
+                gabungan.push({
+                    judul: `Dokumentasi Pemeliharaan #${i + 1}`,
+                    subjudul: f.keterangan || 'Kegiatan Pemeliharaan Sarpras',
+                    dataUrl: f.dataUrl
+                });
+            });
+
+            // 2. Foto barang yang tersedia di database
+            if (sertakanFotoBarang && Array.isArray(listBarang)) {
+                listBarang.filter(b => b.foto && b.foto.startsWith('data:image/')).forEach(b => {
+                    gabungan.push({
+                        judul: `${b.id} - ${b.nama}`,
+                        subjudul: `Lokasi: ${b.ruang || '-'} | Kondisi: ${b.kondisi || 'Baik'}`,
+                        dataUrl: b.foto
+                    });
+                });
+            }
+
+            return gabungan;
+        }
+
+        async function siapkanHalamanSuratLaporan() {
+            if (!document.getElementById('suratPendahuluan').value.trim()) {
+                muatTemplateSuratLaporan();
+            }
+
+            const resBarang = await apiRequest('getBarang');
+            const list = resBarang.data || [];
+
+            let totalUnit = 0;
+            let unitBaik = 0;
+            let unitRusak = 0;
+            let totalNilai = 0;
+
+            list.forEach(b => {
+                const qty = parseInt(b.jumlah) || 1;
+                const hrg = Number(b.harga) || 0;
+                totalUnit += qty;
+                totalNilai += qty * hrg;
+                if (b.kondisi === 'Baik') unitBaik += qty;
+                else unitRusak += qty;
+            });
+
+            document.getElementById('suratStatJenis').textContent = `${list.length} Jenis`;
+            document.getElementById('suratStatUnit').textContent = `${totalUnit} Unit`;
+            document.getElementById('suratStatBaik').textContent = `${unitBaik} Unit`;
+            document.getElementById('suratStatRusak').textContent = `${unitRusak} Unit`;
+            document.getElementById('suratStatNilai').textContent = new Intl.NumberFormat('id-ID', {
+                style: 'currency',
+                currency: 'IDR',
+                maximumFractionDigits: 0
+            }).format(totalNilai);
+        }
+
+        async function cetakSuratLaporanSarprasPDF() {
+            const nomor = document.getElementById('suratNomor').value.trim() || '-';
+            const lampiran = document.getElementById('suratLampiran').value.trim() || '-';
+            const periode = document.getElementById('suratPeriode').value.trim() || '-';
+            const perihal = document.getElementById('suratPerihal').value.trim() || 'Laporan Sarana dan Prasarana';
+            const tujuan = document.getElementById('suratTujuan').value.trim() || 'Ketua Yayasan';
+            const pendahuluan = document.getElementById('suratPendahuluan').value.trim();
+            const tujuanLap = document.getElementById('suratTujuanLaporan').value.trim();
+            const narasiKondisi = document.getElementById('suratNarasiKondisi').value.trim();
+            const sertakanTabel = document.getElementById('suratSertakanTabel').checked;
+            const tindakLanjut = document.getElementById('suratTindakLanjut').value.trim();
+            const penutup = document.getElementById('suratPenutup').value.trim();
+
+            const [resBarang, resRuang] = await Promise.all([apiRequest('getBarang'), apiRequest('getRuang')]);
+            const listBarang = resBarang.data || [];
+            const listRuang = resRuang.data || [];
+
+            const { jsPDF } = window.jspdf;
+            const doc = new jsPDF({ orientation: 'portrait', unit: 'mm', format: 'a4' });
+            const pageWidth = doc.internal.pageSize.getWidth();
+            const pageHeight = doc.internal.pageSize.getHeight();
+            const marginLeft = 20;
+            const marginRight = 20;
+            const maxLineWidth = pageWidth - marginLeft - marginRight;
+
+            // 1. Kop Surat Resmi
+            createKopSurat(doc);
+
+            const todayIndo = new Date().toLocaleDateString('id-ID', { day: '2-digit', month: 'long', year: 'numeric' });
+            let y = 46;
+
+            // Helper pindah halaman otomatis jika mendekati batas bawah
+            function checkPageBreak(neededHeight = 15) {
+                if (y + neededHeight > pageHeight - 20) {
+                    doc.addPage();
+                    y = 20;
+                }
+            }
+
+            // Helper cetak paragraf rapi
+            function writeParagraph(text, fontSize = 10.5, isBold = false) {
+                if (!text) return;
+                doc.setFont("helvetica", isBold ? "bold" : "normal");
+                doc.setFontSize(fontSize);
+                const lines = doc.splitTextToSize(text, maxLineWidth);
+                lines.forEach(line => {
+                    checkPageBreak(6);
+                    doc.text(line, marginLeft, y);
+                    y += 5.5;
+                });
+                y += 2;
+            }
+
+            // 2. Blok Header Surat Pengantar
+            doc.setFont("helvetica", "normal");
+            doc.setFontSize(10.5);
+            doc.text(`Tangerang, ${todayIndo}`, pageWidth - marginRight, y, { align: "right" });
+
+            doc.text("Nomor", marginLeft, y);
+            doc.text(`: ${nomor}`, marginLeft + 24, y);
+            y += 5.5;
+
+            doc.text("Lampiran", marginLeft, y);
+            doc.text(`: ${lampiran}`, marginLeft + 24, y);
+            y += 5.5;
+
+            doc.text("Periode", marginLeft, y);
+            doc.text(`: ${periode}`, marginLeft + 24, y);
+            y += 5.5;
+
+            doc.text("Perihal", marginLeft, y);
+            doc.setFont("helvetica", "bold");
+            const perihalLines = doc.splitTextToSize(`: ${perihal}`, maxLineWidth - 26);
+            doc.text(perihalLines, marginLeft + 24, y);
+            y += (perihalLines.length * 5.5) + 4;
+
+            doc.setFont("helvetica", "normal");
+            doc.text("Kepada Yth.", marginLeft, y);
+            y += 5.5;
+            doc.setFont("helvetica", "bold");
+            doc.text(tujuan, marginLeft, y);
+            y += 5.5;
+            doc.setFont("helvetica", "normal");
+            doc.text("Di Tempat", marginLeft, y);
+            y += 9;
+
+            writeParagraph("Assalamu'alaikum Warahmatullahi Wabarakatuh,", 10.5, true);
+
+            // 3. BAB I: PENDAHULUAN
+            checkPageBreak(18);
+            doc.setFont("helvetica", "bold");
+            doc.setFontSize(11);
+            doc.text("BAB I. PENDAHULUAN", marginLeft, y);
+            y += 6;
+
+            writeParagraph("A. Latar Belakang", 10.5, true);
+            writeParagraph(pendahuluan, 10.5, false);
+
+            writeParagraph("B. Maksud dan Tujuan", 10.5, true);
+            writeParagraph(tujuanLap, 10.5, false);
+
+            // 4. BAB II: GAMBARAN UMUM & REKAPITULASI SARPRAS
+            checkPageBreak(20);
+            doc.setFont("helvetica", "bold");
+            doc.setFontSize(11);
+            doc.text("BAB II. KONDISI DAN REKAPITULASI SARANA PRASARANA", marginLeft, y);
+            y += 6;
+
+            writeParagraph(narasiKondisi, 10.5, false);
+
+            if (sertakanTabel) {
+                // Rekapitulasi per kategori barang
+                const rekapKategori = {};
+                let grandJenis = 0;
+                let grandUnit = 0;
+                let grandBaik = 0;
+                let grandRusak = 0;
+                let grandNilai = 0;
+
+                listBarang.forEach(item => {
+                    const kat = item.kategori || 'Lainnya';
+                    const qty = parseInt(item.jumlah) || 1;
+                    const nilai = qty * (Number(item.harga) || 0);
+                    if (!rekapKategori[kat]) {
+                        rekapKategori[kat] = { jenis: 0, unit: 0, baik: 0, rusak: 0, nilai: 0 };
+                    }
+                    rekapKategori[kat].jenis += 1;
+                    rekapKategori[kat].unit += qty;
+                    rekapKategori[kat].nilai += nilai;
+                    if (item.kondisi === 'Baik') {
+                        rekapKategori[kat].baik += qty;
+                        grandBaik += qty;
+                    } else {
+                        rekapKategori[kat].rusak += qty;
+                        grandRusak += qty;
+                    }
+                    grandJenis += 1;
+                    grandUnit += qty;
+                    grandNilai += nilai;
+                });
+
+                const tableBody = Object.keys(rekapKategori).map((kat, idx) => {
+                    const d = rekapKategori[kat];
+                    return [
+                        idx + 1,
+                        kat,
+                        `${d.jenis} Jenis`,
+                        `${d.unit} Unit`,
+                        `${d.baik}`,
+                        `${d.rusak}`,
+                        new Intl.NumberFormat('id-ID', { style: 'currency', currency: 'IDR', maximumFractionDigits: 0 }).format(d.nilai)
+                    ];
+                });
+
+                if (tableBody.length === 0) {
+                    tableBody.push(['-', 'Belum ada data barang tercatat', '0', '0', '0', '0', 'Rp 0']);
+                } else {
+                    tableBody.push([
+                        '',
+                        'TOTAL KESELURUHAN ASET',
+                        `${grandJenis} Jenis`,
+                        `${grandUnit} Unit`,
+                        `${grandBaik}`,
+                        `${grandRusak}`,
+                        new Intl.NumberFormat('id-ID', { style: 'currency', currency: 'IDR', maximumFractionDigits: 0 }).format(grandNilai)
+                    ]);
+                }
+
+                doc.autoTable({
+                    startY: y,
+                    head: [['No', 'Kategori Aset', 'Jml Jenis', 'Total Unit', 'Baik', 'Rusak', 'Estimasi Nilai']],
+                    body: tableBody,
+                    theme: 'grid',
+                    margin: { left: marginLeft, right: marginRight },
+                    headStyles: { fillColor: [37, 99, 235], fontSize: 8.5, halign: 'center' },
+                    bodyStyles: { fontSize: 8.5, textColor: [15, 23, 42] },
+                    columnStyles: {
+                        0: { halign: 'center', cellWidth: 10 },
+                        2: { halign: 'center', cellWidth: 22 },
+                        3: { halign: 'center', cellWidth: 22 },
+                        4: { halign: 'center', cellWidth: 16 },
+                        5: { halign: 'center', cellWidth: 16 },
+                        6: { halign: 'right', cellWidth: 34 }
+                    },
+                    didParseCell: function (data) {
+                        if (data.section === 'body' && data.row.index === tableBody.length - 1 && tableBody.length > 1) {
+                            data.cell.styles.fontStyle = 'bold';
+                            data.cell.styles.fillColor = [241, 245, 249];
+                        }
+                    }
+                });
+
+                y = (doc.lastAutoTable.finalY || y) + 6;
+                writeParagraph(`Adapun total ruangan/lokasi yang tercatat dalam sistem inventaris sekolah saat ini berjumlah ${listRuang.length} ruangan aktif.`, 10, false);
+            }
+
+            // 5. BAB III: KENDALA & RENCANA TINDAK LANJUT
+            checkPageBreak(20);
+            doc.setFont("helvetica", "bold");
+            doc.setFontSize(11);
+            doc.text("BAB III. KENDALA DAN RENCANA TINDAK LANJUT", marginLeft, y);
+            y += 6;
+            writeParagraph(tindakLanjut, 10.5, false);
+
+            // 6. BAB IV: PENUTUP
+            checkPageBreak(20);
+            doc.setFont("helvetica", "bold");
+            doc.setFontSize(11);
+            doc.text("BAB IV. PENUTUP", marginLeft, y);
+            y += 6;
+            writeParagraph(penutup, 10.5, false);
+            writeParagraph("Wassalamu'alaikum Warahmatullahi Wabarakatuh.", 10.5, true);
+
+            // 7. Tanda Tangan Pejabat
+            checkPageBreak(42);
+            y += 4;
+            createSignature(doc, y);
+
+            // 8. LAMPIRAN DOKUMENTASI FOTO BARANG & PEMELIHARAAN
+            const semuaFotoLampiran = kumpulkanSemuaLampiranFoto(listBarang);
+            if (semuaFotoLampiran.length > 0) {
+                doc.addPage();
+                let fy = 20;
+                doc.setFont("helvetica", "bold");
+                doc.setFontSize(12);
+                doc.text("LAMPIRAN DOKUMENTASI FOTO SARANA PRASARANA & PEMELIHARAAN", pageWidth / 2, fy, { align: "center" });
+                fy += 10;
+
+                const colW = (maxLineWidth - 8) / 2;
+                const imgW = colW - 8;
+                const imgH = 52;
+
+                semuaFotoLampiran.forEach((item, idx) => {
+                    const col = idx % 2;
+                    if (idx > 0 && col === 0) {
+                        fy += imgH + 22;
+                    }
+                    if (fy + imgH + 18 > pageHeight - 18) {
+                        doc.addPage();
+                        fy = 20;
+                    }
+                    const xPos = marginLeft + col * (colW + 8);
+                    doc.setDrawColor(180);
+                    doc.rect(xPos, fy, colW, imgH + 16);
+                    try {
+                        doc.addImage(item.dataUrl, 'JPEG', xPos + 4, fy + 3, imgW, imgH);
+                    } catch (e) {}
+                    doc.setFont("helvetica", "bold");
+                    doc.setFontSize(8.5);
+                    const titleLines = doc.splitTextToSize(item.judul, colW - 6);
+                    doc.text(titleLines[0] || '', xPos + colW / 2, fy + imgH + 8, { align: "center" });
+                    doc.setFont("helvetica", "normal");
+                    doc.setFontSize(7.5);
+                    const subLines = doc.splitTextToSize(item.subjudul, colW - 6);
+                    doc.text(subLines[0] || '', xPos + colW / 2, fy + imgH + 13, { align: "center" });
+                });
+            }
+
+            // Nomor Halaman
+            const totalPages = doc.internal.getNumberOfPages();
+            for (let i = 1; i <= totalPages; i++) {
+                doc.setPage(i);
+                doc.setFont("helvetica", "normal");
+                doc.setFontSize(8);
+                doc.setTextColor(110);
+                doc.text(`Surat Laporan Sarpras • ${(appConfig.sekolah || 'SDIT GUNUNG JATI')}`, marginLeft, pageHeight - 8);
+                doc.text(`Halaman ${i} dari ${totalPages}`, pageWidth - marginRight, pageHeight - 8, { align: "right" });
+            }
+
+            doc.save(`Surat_Laporan_Sarpras_${currentUnit}_${new Date().getFullYear()}.pdf`);
+        }
+        window.cetakSuratLaporanSarprasPDF = cetakSuratLaporanSarprasPDF;
+
+        // =====================================================================
+        // 10. EKSPOR LAPORAN KE MICROSOFT WORD (.DOCX)
+        // =====================================================================
+        function downloadBlobFile(blob, filename) {
+            const url = URL.createObjectURL(blob);
+            const a = document.createElement('a');
+            a.href = url;
+            a.download = filename;
+            document.body.appendChild(a);
+            a.click();
+            document.body.removeChild(a);
+            URL.revokeObjectURL(url);
+        }
+
+        function dataUrlToUint8Array(dataUrl) {
+            if (!dataUrl || !dataUrl.startsWith('data:image/')) return null;
+            try {
+                const base64 = dataUrl.split(',')[1];
+                const binary = atob(base64);
+                const bytes = new Uint8Array(binary.length);
+                for (let i = 0; i < binary.length; i++) {
+                    bytes[i] = binary.charCodeAt(i);
+                }
+                return bytes;
+            } catch (e) {
+                return null;
+            }
+        }
+
+        function buildDocxKopSurat(docxLib) {
+            const { Paragraph, TextRun, Table, TableRow, TableCell, WidthType, AlignmentType, BorderStyle, ImageRun } = docxLib;
+            const namaSekolah = (appConfig.sekolah || 'SDIT GUNUNG JATI').toUpperCase();
+            const logoBytes = dataUrlToUint8Array(appConfig.logoUrl);
+
+            const leftCellChildren = logoBytes
+                ? [new Paragraph({
+                    alignment: AlignmentType.CENTER,
+                    children: [new ImageRun({ data: logoBytes, transformation: { width: 62, height: 62 } })]
+                })]
+                : [new Paragraph({ alignment: AlignmentType.CENTER, children: [new TextRun({ text: currentUnit, bold: true, size: 28 })] })];
+
+            return new Table({
+                width: { size: 100, type: WidthType.PERCENTAGE },
+                borders: {
+                    top: { style: BorderStyle.NONE },
+                    left: { style: BorderStyle.NONE },
+                    right: { style: BorderStyle.NONE },
+                    insideVertical: { style: BorderStyle.NONE },
+                    insideHorizontal: { style: BorderStyle.NONE },
+                    bottom: { style: BorderStyle.DOUBLE, size: 12, color: '1E293B' }
+                },
+                rows: [
+                    new TableRow({
+                        children: [
+                            new TableCell({
+                                width: { size: 16, type: WidthType.PERCENTAGE },
+                                borders: { top: { style: BorderStyle.NONE }, left: { style: BorderStyle.NONE }, right: { style: BorderStyle.NONE }, bottom: { style: BorderStyle.DOUBLE, size: 12, color: '1E293B' } },
+                                children: leftCellChildren
+                            }),
+                            new TableCell({
+                                width: { size: 84, type: WidthType.PERCENTAGE },
+                                borders: { top: { style: BorderStyle.NONE }, left: { style: BorderStyle.NONE }, right: { style: BorderStyle.NONE }, bottom: { style: BorderStyle.DOUBLE, size: 12, color: '1E293B' } },
+                                children: [
+                                    new Paragraph({
+                                        alignment: AlignmentType.CENTER,
+                                        children: [new TextRun({ text: 'YAYASAN PENDIDIKAN ISLAM GUNUNG JATI', bold: true, size: 24 })]
+                                    }),
+                                    new Paragraph({
+                                        alignment: AlignmentType.CENTER,
+                                        children: [new TextRun({ text: namaSekolah, bold: true, size: 32, color: '1E293B' })]
+                                    }),
+                                    new Paragraph({
+                                        alignment: AlignmentType.CENTER,
+                                        children: [new TextRun({ text: 'Jl. Pendidikan No. 1, Kec. Tangerang, Kota Tangerang, Banten', size: 18 })]
+                                    }),
+                                    new Paragraph({
+                                        alignment: AlignmentType.CENTER,
+                                        spacing: { after: 100 },
+                                        children: [new TextRun({ text: 'Telepon: (021) 1234567 | Email: info@sditgunungjati.sch.id', size: 18 })]
+                                    })
+                                ]
+                            })
+                        ]
+                    })
+                ]
+            });
+        }
+
+        function buildDocxSignatureTable(docxLib) {
+            const { Paragraph, TextRun, Table, TableRow, TableCell, WidthType, AlignmentType, BorderStyle } = docxLib;
+            const today = new Date().toLocaleDateString('id-ID', { day: '2-digit', month: 'long', year: 'numeric' });
+            const noBorder = {
+                top: { style: BorderStyle.NONE },
+                bottom: { style: BorderStyle.NONE },
+                left: { style: BorderStyle.NONE },
+                right: { style: BorderStyle.NONE }
+            };
+
+            return new Table({
+                width: { size: 100, type: WidthType.PERCENTAGE },
+                borders: { ...noBorder, insideHorizontal: { style: BorderStyle.NONE }, insideVertical: { style: BorderStyle.NONE } },
+                rows: [
+                    new TableRow({
+                        children: [
+                            new TableCell({
+                                width: { size: 50, type: WidthType.PERCENTAGE },
+                                borders: noBorder,
+                                children: [
+                                    new Paragraph({ alignment: AlignmentType.CENTER, children: [new TextRun({ text: 'Mengetahui,', size: 21 })] }),
+                                    new Paragraph({ alignment: AlignmentType.CENTER, spacing: { after: 700 }, children: [new TextRun({ text: 'Koordinator Sarpras,', size: 21 })] }),
+                                    new Paragraph({ alignment: AlignmentType.CENTER, children: [new TextRun({ text: appConfig.sarpras || 'Ahmad Yani, S.Pd', bold: true, underline: {}, size: 21 })] }),
+                                    new Paragraph({ alignment: AlignmentType.CENTER, children: [new TextRun({ text: 'NIP. -', size: 20 })] })
+                                ]
+                            }),
+                            new TableCell({
+                                width: { size: 50, type: WidthType.PERCENTAGE },
+                                borders: noBorder,
+                                children: [
+                                    new Paragraph({ alignment: AlignmentType.CENTER, children: [new TextRun({ text: `Tangerang, ${today}`, size: 21 })] }),
+                                    new Paragraph({ alignment: AlignmentType.CENTER, spacing: { after: 700 }, children: [new TextRun({ text: 'Kepala Sekolah,', size: 21 })] }),
+                                    new Paragraph({ alignment: AlignmentType.CENTER, children: [new TextRun({ text: appConfig.kepsek || 'Dr. Budi Santoso, M.Pd', bold: true, underline: {}, size: 21 })] }),
+                                    new Paragraph({ alignment: AlignmentType.CENTER, children: [new TextRun({ text: `NIP. ${appConfig.nip || '-'}`, size: 20 })] })
+                                ]
+                            })
+                        ]
+                    })
+                ]
+            });
+        }
+
+        async function prosesCetakLaporanDocx() {
+            const docxLib = window.docx;
+            if (!docxLib) return customAlert('Pustaka Word (.docx) sedang dimuat. Silakan coba sesaat lagi.');
+
+            const tipe = document.getElementById('filterPeriodeTipe').value;
+            const cakupan = document.getElementById('filterCakupanData').value;
+            const ruang = document.getElementById('filterRuangLaporan').value;
+
+            const [resBarang, resRuang] = await Promise.all([apiRequest('getBarang'), apiRequest('getRuang')]);
+            const dataRuangList = resRuang.data || [];
+            let dataFiltered = [...(resBarang.data || [])];
+
+            let namaRuangText = 'SEMUA RUANGAN';
+            let kodeLokasiText = 'SEMUA';
+
+            if (ruang && ruang !== 'semua') {
+                dataFiltered = dataFiltered.filter(i => i.ruang === ruang);
+                namaRuangText = ruang;
+                const found = dataRuangList.find(r => r.nama === ruang);
+                if (found) kodeLokasiText = found.id;
+            }
+
+            if (cakupan === 'pengadaan') {
+                const bulan = parseInt(document.getElementById('filterBulan').value);
+                const semester = parseInt(document.getElementById('filterSemester').value);
+                const tahun = tipe === 'bulan'
+                    ? parseInt(document.getElementById('filterTahunBulan').value)
+                    : tipe === 'semester'
+                        ? parseInt(document.getElementById('filterTahunSemester').value)
+                        : parseInt(document.getElementById('filterTahun').value);
+
+                dataFiltered = dataFiltered.filter(item => {
+                    const d = extractDateObject(item);
+                    if (tipe === 'bulan') return (d.getMonth() + 1) === bulan && d.getFullYear() === tahun;
+                    if (tipe === 'semester') {
+                        const m = d.getMonth() + 1;
+                        return (semester === 1 ? m >= 7 : m <= 6) && d.getFullYear() === tahun;
+                    }
+                    if (tipe === 'tahun') return d.getFullYear() === tahun;
+                    return true;
+                });
+            }
+
+            if (dataFiltered.length === 0) {
+                return customAlert('Tidak ada data barang yang sesuai untuk diekspor ke Word (.docx).');
+            }
+
+            const { Document, Packer, Paragraph, TextRun, Table, TableRow, TableCell, WidthType, AlignmentType, PageOrientation } = docxLib;
+
+            const headers = ['No', 'Kode', 'Nama Barang', 'Merk', 'Ukuran', 'Bahan', 'Tahun', 'Harga Satuan', 'Kondisi', 'Jml', 'Keterangan'];
+            const headerRow = new TableRow({
+                tableHeader: true,
+                children: headers.map(h => new TableCell({
+                    shading: { fill: '2563EB' },
+                    children: [new Paragraph({
+                        alignment: AlignmentType.CENTER,
+                        children: [new TextRun({ text: h, bold: true, color: 'FFFFFF', size: 17 })]
+                    })]
+                }))
+            });
+
+            const dataRows = dataFiltered.map((item, idx) => {
+                const tahun = item.tglBeli ? item.tglBeli.split('-')[0] : '-';
+                const harga = item.harga > 0 ? new Intl.NumberFormat('id-ID', { style: 'currency', currency: 'IDR', maximumFractionDigits: 0 }).format(item.harga) : '-';
+                const cols = [
+                    String(idx + 1),
+                    item.id,
+                    item.nama,
+                    item.merk !== '-' ? item.merk : '',
+                    item.ukuran !== '-' ? item.ukuran : '',
+                    item.bahan !== '-' ? item.bahan : '',
+                    tahun,
+                    harga,
+                    item.kondisi || 'Baik',
+                    String(item.jumlah || '1'),
+                    item.keterangan !== '-' ? item.keterangan : ''
+                ];
+                return new TableRow({
+                    children: cols.map((val, cIdx) => new TableCell({
+                        children: [new Paragraph({
+                            alignment: (cIdx === 0 || cIdx === 1 || cIdx === 6 || cIdx === 8 || cIdx === 9) ? AlignmentType.CENTER : (cIdx === 7 ? AlignmentType.RIGHT : AlignmentType.LEFT),
+                            children: [new TextRun({ text: val, size: 17 })]
+                        })]
+                    }))
+                });
+            });
+
+            const doc = new Document({
+                sections: [{
+                    properties: {
+                        page: {
+                            size: { orientation: PageOrientation.LANDSCAPE },
+                            margin: { top: 720, bottom: 720, left: 720, right: 720 }
+                        }
+                    },
+                    children: [
+                        buildDocxKopSurat(docxLib),
+                        new Paragraph({
+                            alignment: AlignmentType.CENTER,
+                            spacing: { before: 200, after: 160 },
+                            children: [new TextRun({ text: 'KARTU INVENTARIS RUANGAN (KIR) & REKAPITULASI ASET', bold: true, size: 24 })]
+                        }),
+                        new Paragraph({
+                            spacing: { after: 60 },
+                            children: [
+                                new TextRun({ text: `UNIT : ${(appConfig.sekolah || 'SDIT GUNUNG JATI').toUpperCase()}`, bold: true, size: 19 }),
+                                new TextRun({ text: `     |     RUANGAN : ${namaRuangText.toUpperCase()}`, bold: true, size: 19 }),
+                                new TextRun({ text: `     |     KODE LOKASI : ${kodeLokasiText.toUpperCase()}`, bold: true, size: 19 })
+                            ]
+                        }),
+                        new Table({
+                            width: { size: 100, type: WidthType.PERCENTAGE },
+                            rows: [headerRow, ...dataRows]
+                        }),
+                        new Paragraph({ text: '', spacing: { before: 240 } }),
+                        buildDocxSignatureTable(docxLib),
+                        ...buildDocxLampiranFotoChildren(
+                            docxLib,
+                            dataFiltered.filter(b => b.foto && b.foto.startsWith('data:image/')).map(b => ({
+                                judul: `${b.id} - ${b.nama}`,
+                                subjudul: `Lokasi: ${b.ruang || '-'} | Kondisi: ${b.kondisi || 'Baik'}`,
+                                dataUrl: b.foto
+                            })),
+                            'LAMPIRAN DOKUMENTASI FOTO BARANG INVENTARIS'
+                        )
+                    ]
+                }]
+            });
+
+            const blob = await Packer.toBlob(doc);
+            downloadBlobFile(blob, `Laporan_Inventaris_${namaRuangText.replace(/\s+/g, '_')}.docx`);
+        }
+        window.prosesCetakLaporanDocx = prosesCetakLaporanDocx;
+
+        function buildDocxLampiranFotoChildren(docxLib, fotoList, judulLampiran = 'LAMPIRAN DOKUMENTASI FOTO SARANA PRASARANA & PEMELIHARAAN') {
+            if (!fotoList || fotoList.length === 0) return [];
+            const { Paragraph, TextRun, Table, TableRow, TableCell, WidthType, AlignmentType, ImageRun, PageBreak } = docxLib;
+
+            const rows = [];
+            for (let i = 0; i < fotoList.length; i += 2) {
+                const pair = [fotoList[i], fotoList[i + 1] || null];
+                rows.push(new TableRow({
+                    children: pair.map(item => {
+                        if (!item) {
+                            return new TableCell({
+                                width: { size: 50, type: WidthType.PERCENTAGE },
+                                children: [new Paragraph({ text: '' })]
+                            });
+                        }
+                        const bytes = dataUrlToUint8Array(item.dataUrl);
+                        const cellChildren = [];
+                        if (bytes) {
+                            cellChildren.push(new Paragraph({
+                                alignment: AlignmentType.CENTER,
+                                spacing: { before: 80, after: 60 },
+                                children: [new ImageRun({ data: bytes, transformation: { width: 215, height: 145 } })]
+                            }));
+                        }
+                        cellChildren.push(new Paragraph({
+                            alignment: AlignmentType.CENTER,
+                            children: [new TextRun({ text: item.judul, bold: true, size: 18 })]
+                        }));
+                        cellChildren.push(new Paragraph({
+                            alignment: AlignmentType.CENTER,
+                            spacing: { after: 80 },
+                            children: [new TextRun({ text: item.subjudul, size: 16, color: '475569' })]
+                        }));
+                        return new TableCell({
+                            width: { size: 50, type: WidthType.PERCENTAGE },
+                            children: cellChildren
+                        });
+                    })
+                }));
+            }
+
+            return [
+                new Paragraph({ children: [new PageBreak()] }),
+                new Paragraph({
+                    alignment: AlignmentType.CENTER,
+                    spacing: { after: 180 },
+                    children: [new TextRun({ text: judulLampiran, bold: true, size: 24 })]
+                }),
+                new Table({
+                    width: { size: 100, type: WidthType.PERCENTAGE },
+                    rows
+                })
+            ];
+        }
+        window.prosesCetakLaporanDocx = prosesCetakLaporanDocx;
+
+        async function cetakSuratLaporanSarprasDOCX() {
+            const docxLib = window.docx;
+            if (!docxLib) return customAlert('Pustaka Word (.docx) sedang dimuat. Silakan coba sesaat lagi.');
+
+            const nomor = document.getElementById('suratNomor').value.trim() || '-';
+            const lampiran = document.getElementById('suratLampiran').value.trim() || '-';
+            const periode = document.getElementById('suratPeriode').value.trim() || '-';
+            const perihal = document.getElementById('suratPerihal').value.trim() || 'Laporan Sarana dan Prasarana';
+            const tujuan = document.getElementById('suratTujuan').value.trim() || 'Ketua Yayasan';
+            const pendahuluan = document.getElementById('suratPendahuluan').value.trim();
+            const tujuanLap = document.getElementById('suratTujuanLaporan').value.trim();
+            const narasiKondisi = document.getElementById('suratNarasiKondisi').value.trim();
+            const sertakanTabel = document.getElementById('suratSertakanTabel').checked;
+            const tindakLanjut = document.getElementById('suratTindakLanjut').value.trim();
+            const penutup = document.getElementById('suratPenutup').value.trim();
+
+            const [resBarang, resRuang] = await Promise.all([apiRequest('getBarang'), apiRequest('getRuang')]);
+            const listBarang = resBarang.data || [];
+            const listRuang = resRuang.data || [];
+
+            const { Document, Packer, Paragraph, TextRun, Table, TableRow, TableCell, WidthType, AlignmentType, BorderStyle } = docxLib;
+            const todayIndo = new Date().toLocaleDateString('id-ID', { day: '2-digit', month: 'long', year: 'numeric' });
+
+            const multiLineParagraphs = (rawText, size = 21) => {
+                if (!rawText) return [];
+                return rawText.split('\n').map(line => new Paragraph({
+                    alignment: AlignmentType.JUSTIFIED,
+                    spacing: { after: 100, line: 276 },
+                    children: [new TextRun({ text: line, size })]
+                }));
+            };
+
+            const noBorder = { top: { style: BorderStyle.NONE }, bottom: { style: BorderStyle.NONE }, left: { style: BorderStyle.NONE }, right: { style: BorderStyle.NONE } };
+            const metaRows = [
+                ['Nomor', `: ${nomor}`],
+                ['Lampiran', `: ${lampiran}`],
+                ['Periode', `: ${periode}`],
+                ['Perihal', `: ${perihal}`]
+            ].map(([k, v], i) => new TableRow({
+                children: [
+                    new TableCell({ width: { size: 18, type: WidthType.PERCENTAGE }, borders: noBorder, children: [new Paragraph({ children: [new TextRun({ text: k, size: 21 })] })] }),
+                    new TableCell({ width: { size: 82, type: WidthType.PERCENTAGE }, borders: noBorder, children: [new Paragraph({ children: [new TextRun({ text: v, bold: i === 3, size: 21 })] })] })
+                ]
+            }));
+
+            const children = [
+                buildDocxKopSurat(docxLib),
+                new Paragraph({
+                    alignment: AlignmentType.RIGHT,
+                    spacing: { before: 180, after: 120 },
+                    children: [new TextRun({ text: `Tangerang, ${todayIndo}`, size: 21 })]
+                }),
+                new Table({
+                    width: { size: 100, type: WidthType.PERCENTAGE },
+                    borders: { ...noBorder, insideHorizontal: { style: BorderStyle.NONE }, insideVertical: { style: BorderStyle.NONE } },
+                    rows: metaRows
+                }),
+                new Paragraph({ spacing: { before: 160 }, children: [new TextRun({ text: 'Kepada Yth.', size: 21 })] }),
+                new Paragraph({ children: [new TextRun({ text: tujuan, bold: true, size: 21 })] }),
+                new Paragraph({ spacing: { after: 180 }, children: [new TextRun({ text: 'Di Tempat', size: 21 })] }),
+                new Paragraph({ spacing: { after: 140 }, children: [new TextRun({ text: "Assalamu'alaikum Warahmatullahi Wabarakatuh,", bold: true, size: 21 })] }),
+
+                new Paragraph({ spacing: { before: 120, after: 80 }, children: [new TextRun({ text: 'BAB I. PENDAHULUAN', bold: true, size: 23 })] }),
+                new Paragraph({ spacing: { after: 60 }, children: [new TextRun({ text: 'A. Latar Belakang', bold: true, size: 21 })] }),
+                ...multiLineParagraphs(pendahuluan),
+                new Paragraph({ spacing: { before: 80, after: 60 }, children: [new TextRun({ text: 'B. Maksud dan Tujuan', bold: true, size: 21 })] }),
+                ...multiLineParagraphs(tujuanLap),
+
+                new Paragraph({ spacing: { before: 160, after: 80 }, children: [new TextRun({ text: 'BAB II. KONDISI DAN REKAPITULASI SARANA PRASARANA', bold: true, size: 23 })] }),
+                ...multiLineParagraphs(narasiKondisi)
+            ];
+
+            if (sertakanTabel) {
+                const rekapKategori = {};
+                let grandJenis = 0, grandUnit = 0, grandBaik = 0, grandRusak = 0, grandNilai = 0;
+
+                listBarang.forEach(item => {
+                    const kat = item.kategori || 'Lainnya';
+                    const qty = parseInt(item.jumlah) || 1;
+                    const nilai = qty * (Number(item.harga) || 0);
+                    if (!rekapKategori[kat]) rekapKategori[kat] = { jenis: 0, unit: 0, baik: 0, rusak: 0, nilai: 0 };
+                    rekapKategori[kat].jenis += 1;
+                    rekapKategori[kat].unit += qty;
+                    rekapKategori[kat].nilai += nilai;
+                    if (item.kondisi === 'Baik') { rekapKategori[kat].baik += qty; grandBaik += qty; }
+                    else { rekapKategori[kat].rusak += qty; grandRusak += qty; }
+                    grandJenis += 1; grandUnit += qty; grandNilai += nilai;
+                });
+
+                const tHeaders = ['No', 'Kategori Aset', 'Jml Jenis', 'Total Unit', 'Baik', 'Rusak', 'Estimasi Nilai'];
+                const tRows = [
+                    new TableRow({
+                        tableHeader: true,
+                        children: tHeaders.map(h => new TableCell({
+                            shading: { fill: '2563EB' },
+                            children: [new Paragraph({ alignment: AlignmentType.CENTER, children: [new TextRun({ text: h, bold: true, color: 'FFFFFF', size: 18 })] })]
+                        }))
+                    })
+                ];
+
+                const keys = Object.keys(rekapKategori);
+                if (keys.length === 0) {
+                    tRows.push(new TableRow({
+                        children: ['-', 'Belum ada data barang tercatat', '0', '0', '0', '0', 'Rp 0'].map(v => new TableCell({
+                            children: [new Paragraph({ alignment: AlignmentType.CENTER, children: [new TextRun({ text: v, size: 18 })] })]
+                        }))
+                    }));
+                } else {
+                    keys.forEach((kat, idx) => {
+                        const d = rekapKategori[kat];
+                        const vals = [
+                            String(idx + 1),
+                            kat,
+                            `${d.jenis} Jenis`,
+                            `${d.unit} Unit`,
+                            String(d.baik),
+                            String(d.rusak),
+                            new Intl.NumberFormat('id-ID', { style: 'currency', currency: 'IDR', maximumFractionDigits: 0 }).format(d.nilai)
+                        ];
+                        tRows.push(new TableRow({
+                            children: vals.map((v, cIdx) => new TableCell({
+                                children: [new Paragraph({
+                                    alignment: cIdx === 1 ? AlignmentType.LEFT : (cIdx === 6 ? AlignmentType.RIGHT : AlignmentType.CENTER),
+                                    children: [new TextRun({ text: v, size: 18 })]
+                                })]
+                            }))
+                        }));
+                    });
+
+                    const totalVals = [
+                        '',
+                        'TOTAL KESELURUHAN ASET',
+                        `${grandJenis} Jenis`,
+                        `${grandUnit} Unit`,
+                        String(grandBaik),
+                        String(grandRusak),
+                        new Intl.NumberFormat('id-ID', { style: 'currency', currency: 'IDR', maximumFractionDigits: 0 }).format(grandNilai)
+                    ];
+                    tRows.push(new TableRow({
+                        children: totalVals.map((v, cIdx) => new TableCell({
+                            shading: { fill: 'F1F5F9' },
+                            children: [new Paragraph({
+                                alignment: cIdx === 1 ? AlignmentType.LEFT : (cIdx === 6 ? AlignmentType.RIGHT : AlignmentType.CENTER),
+                                children: [new TextRun({ text: v, bold: true, size: 18 })]
+                            })]
+                        }))
+                    }));
+                }
+
+                children.push(new Table({ width: { size: 100, type: WidthType.PERCENTAGE }, rows: tRows }));
+                children.push(new Paragraph({
+                    spacing: { before: 100, after: 120 },
+                    children: [new TextRun({ text: `Adapun total ruangan/lokasi yang tercatat dalam sistem inventaris sekolah saat ini berjumlah ${listRuang.length} ruangan aktif.`, size: 20 })]
+                }));
+            }
+
+            children.push(
+                new Paragraph({ spacing: { before: 140, after: 80 }, children: [new TextRun({ text: 'BAB III. KENDALA DAN RENCANA TINDAK LANJUT', bold: true, size: 23 })] }),
+                ...multiLineParagraphs(tindakLanjut),
+                new Paragraph({ spacing: { before: 140, after: 80 }, children: [new TextRun({ text: 'BAB IV. PENUTUP', bold: true, size: 23 })] }),
+                ...multiLineParagraphs(penutup),
+                new Paragraph({ spacing: { before: 80, after: 240 }, children: [new TextRun({ text: "Wassalamu'alaikum Warahmatullahi Wabarakatuh.", bold: true, size: 21 })] }),
+                buildDocxSignatureTable(docxLib),
+                ...buildDocxLampiranFotoChildren(docxLib, kumpulkanSemuaLampiranFoto(listBarang))
+            );
+
+            const doc = new Document({
+                sections: [{
+                    properties: { page: { margin: { top: 1000, bottom: 1000, left: 1100, right: 1100 } } },
+                    children
+                }]
+            });
+
+            const blob = await Packer.toBlob(doc);
+            downloadBlobFile(blob, `Surat_Laporan_Sarpras_${currentUnit}_${new Date().getFullYear()}.docx`);
+        }
+        window.cetakSuratLaporanSarprasDOCX = cetakSuratLaporanSarprasDOCX;
 
         function cetakBuktiPeminjamanPDF(trxId) {
             const trx = listTransaksiPeminjaman.find(t => t.id === trxId);
