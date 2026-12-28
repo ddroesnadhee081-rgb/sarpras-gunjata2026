@@ -1019,17 +1019,6 @@
                                     <label class="form-label small fw-semibold">Nama Sekolah</label>
                                     <input type="text" class="form-control rounded-3" id="configSchoolName" value="SDIT GUNUNG JATI">
                                 </div>
-                                <div class="col-md-6">
-                                    <label class="form-label small fw-semibold">Upload Logo Sekolah (Dari Perangkat Lokal)</label>
-                                    <div class="d-flex align-items-center gap-2">
-                                        <input type="file" class="form-control form-control-sm rounded-3" id="inputLogoUpload" accept="image/*" onchange="handleUploadLogoSekolah(event)">
-                                        <img src="" id="configLogoPreview" alt="Preview Logo" class="rounded-circle border bg-white p-1" style="width: 38px; height: 38px; object-fit: contain; display: none;">
-                                        <button type="button" class="btn btn-outline-danger btn-sm rounded-3 text-nowrap" onclick="resetLogoSekolah()" title="Reset Logo">
-                                            <i class="fas fa-rotate-left"></i>
-                                        </button>
-                                    </div>
-                                    <small class="text-muted" style="font-size: 0.72rem;">Pilih file gambar JPG/PNG dari perangkat Anda (otomatis dikompres & disimpan).</small>
-                                </div>
                                 <div class="col-md-4">
                                     <label class="form-label small fw-semibold">Nama Kepala Sekolah</label>
                                     <input type="text" class="form-control rounded-3" id="configKepsek">
@@ -1047,6 +1036,32 @@
                                 <i class="fas fa-save me-1"></i> Simpan Konfigurasi
                             </button>
                         </form>
+                    </div>
+
+                    <!-- Panel Khusus Upload & Pengaturan Logo Sekolah -->
+                    <div class="glass-panel p-4 mb-4">
+                        <div class="d-flex flex-wrap justify-content-between align-items-center mb-2 gap-2">
+                            <h5 class="fw-bold mb-0"><i class="fas fa-school me-2 text-primary"></i> Logo Sekolah</h5>
+                            <span class="badge bg-primary-subtle text-primary border">Tampil di Sidebar, Login & Laporan</span>
+                        </div>
+                        <p class="text-muted small mb-3">Unggah logo resmi sekolah dari perangkat Anda (JPG, PNG, atau WebP). Logo akan otomatis dikompres dan diterapkan pada bilah samping serta dokumen laporan Word/PDF.</p>
+                        <div class="row g-3 align-items-center">
+                            <div class="col-md-2 text-center">
+                                <img src="" id="configLogoPreview" alt="Preview Logo" class="rounded-circle border shadow-sm bg-white p-1" style="width: 80px; height: 80px; object-fit: contain; display: none;">
+                            </div>
+                            <div class="col-md-6">
+                                <label class="form-label small fw-semibold">Pilih File Logo (Dari Perangkat Lokal)</label>
+                                <input type="file" class="form-control form-control-sm rounded-3" id="inputLogoUpload" accept="image/*" onchange="handleUploadLogoSekolah(event)">
+                            </div>
+                            <div class="col-md-4 d-flex gap-2 justify-content-md-end mt-md-4">
+                                <button type="button" class="btn btn-primary btn-sm px-3 py-2 fw-semibold rounded-3" onclick="saveConfig()">
+                                    <i class="fas fa-save me-1"></i> Simpan Logo
+                                </button>
+                                <button type="button" class="btn btn-outline-danger btn-sm px-3 py-2 fw-semibold rounded-3" onclick="resetLogoSekolah()" title="Reset Logo">
+                                    <i class="fas fa-rotate-left me-1"></i> Reset
+                                </button>
+                            </div>
+                        </div>
                     </div>
 
                     <!-- Panel Kustomisasi Background Transparan -->
@@ -1681,10 +1696,12 @@
         async function apiRequest(action, payload = null) {
             // LOGIN RESMI MENGGUNAKAN FIREBASE EMAIL & PASSWORD AUTHENTICATION
             if (action === 'login') {
+                const emailInput = (payload.username || '').trim();
+                const passInput = payload.password || '';
+
                 if (firebaseAuth) {
                     try {
-                        const emailInput = payload.username.trim();
-                        const cred = await signInWithEmailAndPassword(firebaseAuth, emailInput, payload.password);
+                        const cred = await signInWithEmailAndPassword(firebaseAuth, emailInput, passInput);
                         const loggedEmail = cred.user.email || emailInput;
                         let detectedRole = loggedEmail.toLowerCase().includes('admin') ? 'admin' : 'guru';
 
@@ -1700,15 +1717,37 @@
                             data: { username: loggedEmail, role: detectedRole, uid: cred.user.uid }
                         };
                     } catch (err) {
+                        // Fallback sementara agar tetap bisa masuk saat email belum terdaftar di Firebase Console
+                        const dbUsers = getActiveMemoryDb().users || [];
+                        const matchLocal = dbUsers.find(u => u.username.toLowerCase() === emailInput.toLowerCase());
+                        if (matchLocal && passInput === '123456') {
+                            updateCloudStatusUI(false);
+                            return {
+                                status: 'success',
+                                data: { username: matchLocal.username, role: matchLocal.role, uid: 'local-' + matchLocal.id }
+                            };
+                        }
+
                         let pesan = 'Email atau password salah!';
                         if (err.code === 'auth/invalid-credential' || err.code === 'auth/wrong-password' || err.code === 'auth/user-not-found') {
-                            pesan = 'Email atau password tidak terdaftar di Firebase Auth!';
+                            pesan = 'Email atau password tidak terdaftar di Firebase Auth! (Coba akun unit dengan password sementara: 123456)';
                         } else if (err.code === 'auth/too-many-requests') {
                             pesan = 'Terlalu banyak percobaan gagal. Silakan tunggu beberapa saat.';
                         }
                         return { status: 'error', message: pesan };
                     }
                 }
+
+                // Fallback jika firebaseAuth belum terinisialisasi sama sekali
+                const dbUsers = getActiveMemoryDb().users || [];
+                const matchLocal = dbUsers.find(u => u.username.toLowerCase() === emailInput.toLowerCase());
+                if (matchLocal && passInput === '123456') {
+                    return {
+                        status: 'success',
+                        data: { username: matchLocal.username, role: matchLocal.role, uid: 'local-' + matchLocal.id }
+                    };
+                }
+                return { status: 'error', message: 'Email tidak ditemukan atau password salah.' };
             }
 
             // MODE CLOUD FIREBASE FIRESTORE
