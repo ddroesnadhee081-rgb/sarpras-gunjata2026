@@ -1,4 +1,4 @@
-<!DOCTYPE html>
+<!DODOCTYDODOCTYPECTYPEPECTYPE html>
 <html lang="id">
 <head>
     <meta charset="UTF-8">
@@ -351,12 +351,12 @@
                     </select>
                 </div>
                 <div class="mb-3 text-start">
-                    <label class="form-label text-white small fw-medium">Username</label>
-                    <input type="text" class="form-control rounded-3" id="loginUsername" required value="admin" placeholder="Masukkan username">
+                    <label class="form-label text-white small fw-medium">Email Resmi</label>
+                    <input type="email" class="form-control rounded-3" id="loginUsername" required value="" placeholder="contoh: admin@sditgunungjati.sch.id" autocomplete="email">
                 </div>
                 <div class="mb-4 text-start">
                     <label class="form-label text-white small fw-medium">Password</label>
-                    <input type="password" class="form-control rounded-3" id="loginPassword" required value="123" placeholder="Masukkan password">
+                    <input type="password" class="form-control rounded-3" id="loginPassword" required value="" placeholder="Masukkan password" autocomplete="off">
                 </div>
                 <button type="submit" class="btn btn-success w-100 py-2 fw-semibold rounded-3" style="background-color: #10B981; border:none;">
                     <i class="fas fa-sign-in-alt me-2"></i> Masuk ke Sistem
@@ -1461,7 +1461,7 @@
 
     <script type="module">
         import { initializeApp as initFirebaseApp } from "https://www.gstatic.com/firebasejs/11.6.1/firebase-app.js";
-        import { getAuth, signInAnonymously, signInWithCustomToken } from "https://www.gstatic.com/firebasejs/11.6.1/firebase-auth.js";
+        import { getAuth, signInWithEmailAndPassword, signOut, signInWithCustomToken } from "https://www.gstatic.com/firebasejs/11.6.1/firebase-auth.js";
         import { getFirestore, doc, setDoc, getDoc, collection, getDocs, deleteDoc, writeBatch } from "https://www.gstatic.com/firebasejs/11.6.1/firebase-firestore.js";
 
         // =====================================================================
@@ -1498,8 +1498,8 @@
                     loginBgOpacity: 35
                 },
                 users: [
-                    { id: "U01", username: "admin", password: "123", role: "admin", status: "Aktif" },
-                    { id: "U02", username: "guru1", password: "123", role: "guru", status: "Aktif" }
+                    { id: "U01", username: "admin@sditgunungjati.sch.id", role: "admin", status: "Aktif" },
+                    { id: "U02", username: "guru@sditgunungjati.sch.id", role: "guru", status: "Aktif" }
                 ],
                 ruang: [
                     { id: "SD-C10", nama: "Kantor Guru SD" },
@@ -1539,8 +1539,8 @@
                     loginBgOpacity: 35
                 },
                 users: [
-                    { id: "U01", username: "admin", password: "123", role: "admin", status: "Aktif" },
-                    { id: "U02", username: "guru1", password: "123", role: "guru", status: "Aktif" }
+                    { id: "U01", username: "admin@smpitgunungjati.sch.id", role: "admin", status: "Aktif" },
+                    { id: "U02", username: "guru@smpitgunungjati.sch.id", role: "guru", status: "Aktif" }
                 ],
                 ruang: [
                     { id: "SMP-R01", nama: "Kantor Guru SMP" },
@@ -1606,8 +1606,6 @@
 
             if (typeof __initial_auth_token !== 'undefined' && __initial_auth_token) {
                 await signInWithCustomToken(firebaseAuth, __initial_auth_token);
-            } else {
-                await signInAnonymously(firebaseAuth);
             }
 
             firebaseLastError = '';
@@ -1681,20 +1679,43 @@
         }
 
         async function apiRequest(action, payload = null) {
+            // LOGIN RESMI MENGGUNAKAN FIREBASE EMAIL & PASSWORD AUTHENTICATION
+            if (action === 'login') {
+                if (firebaseAuth) {
+                    try {
+                        const emailInput = payload.username.trim();
+                        const cred = await signInWithEmailAndPassword(firebaseAuth, emailInput, payload.password);
+                        const loggedEmail = cred.user.email || emailInput;
+                        let detectedRole = loggedEmail.toLowerCase().includes('admin') ? 'admin' : 'guru';
+
+                        // Cek role khusus dari Firestore jika tersedia
+                        try {
+                            const snap = await getDocs(getPublicCollection('inv_users'));
+                            const matched = snap.docs.map(d => d.data()).find(u => (u.username || '').toLowerCase() === loggedEmail.toLowerCase());
+                            if (matched && matched.role) detectedRole = matched.role;
+                        } catch (e) {}
+
+                        return {
+                            status: 'success',
+                            data: { username: loggedEmail, role: detectedRole, uid: cred.user.uid }
+                        };
+                    } catch (err) {
+                        let pesan = 'Email atau password salah!';
+                        if (err.code === 'auth/invalid-credential' || err.code === 'auth/wrong-password' || err.code === 'auth/user-not-found') {
+                            pesan = 'Email atau password tidak terdaftar di Firebase Auth!';
+                        } else if (err.code === 'auth/too-many-requests') {
+                            pesan = 'Terlalu banyak percobaan gagal. Silakan tunggu beberapa saat.';
+                        }
+                        return { status: 'error', message: pesan };
+                    }
+                }
+            }
+
             // MODE CLOUD FIREBASE FIRESTORE
             if (isCloudConnected && firestoreDb && firebaseAuth?.currentUser) {
                 try {
                     let res = { status: 'success', data: null, message: '' };
                     switch (action) {
-                        case 'login': {
-                            const snap = await getDocs(getPublicCollection('inv_users'));
-                            const users = snap.docs.map(d => d.data());
-                            const pool = users.length > 0 ? users : getActiveMemoryDb().users;
-                            const found = pool.find(u => u.username === payload.username && u.password === payload.password);
-                            if (!found) throw new Error('Username atau password tidak sesuai!');
-                            res.data = { username: found.username, role: found.role };
-                            break;
-                        }
                         case 'getDashboard': {
                             const [brgSnap, logSnap] = await Promise.all([
                                 getDocs(getPublicCollection('inv_barang')),
@@ -1921,9 +1942,7 @@
 
                         switch (action) {
                             case 'login': {
-                                const user = db.users.find(u => u.username === payload.username && u.password === payload.password);
-                                if (!user) throw new Error('Username atau password tidak sesuai!');
-                                res.data = { username: user.username, role: user.role };
+                                res = { status: 'error', message: 'Layanan autentikasi Firebase belum terhubung. Pastikan Email/Password aktif di Firebase Console.' };
                                 break;
                             }
                             case 'getDashboard': {
@@ -2212,10 +2231,13 @@
                 }
             });
 
-            document.getElementById('btnLogout').addEventListener('click', (e) => {
+            document.getElementById('btnLogout').addEventListener('click', async (e) => {
                 e.preventDefault();
                 currentUser = null;
                 try {
+                    if (firebaseAuth && firebaseAuth.currentUser) {
+                        await signOut(firebaseAuth);
+                    }
                     sessionStorage.removeItem('sdit_inv_session');
                 } catch (err) {
                     console.warn('Gagal menghapus sesi:', err);
