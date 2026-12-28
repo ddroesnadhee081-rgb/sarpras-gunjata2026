@@ -401,6 +401,9 @@
                 <li data-page="surat-laporan">
                     <a href="#"><i class="fas fa-file-signature"></i> Surat Laporan Sarpras</a>
                 </li>
+                <li data-page="program-kerja">
+                    <a href="#"><i class="fas fa-clipboard-check"></i> Program Kerja Sarpras</a>
+                </li>
                 <li data-page="admin">
                     <a href="#"><i class="fas fa-users-cog"></i> Manajemen User</a>
                 </li>
@@ -859,14 +862,17 @@
                                             <input type="text" class="form-control form-control-sm rounded-3" id="suratTujuan" value="Ketua Yayasan Pendidikan Islam Gunung Jati">
                                         </div>
                                     </div>
-
-                                    <h6 class="fw-bold text-primary border-bottom pb-2 mb-3"><i class="fas fa-book-open me-1"></i> B. BAB I — Pendahuluan</h6>
+                                    <h6 class="fw-bold text-primary border-bottom pb-2 mb-3"><i class="fas fa-book-open me-1"></i> B. Pendahuluan (Pengantar Surat) & BAB I</h6>
                                     <div class="mb-3">
-                                        <label class="form-label small fw-semibold">1. Latar Belakang</label>
+                                        <label class="form-label small fw-semibold">Pengantar Surat (Halaman 1 — Sebelum BAB I)</label>
+                                        <textarea class="form-control form-control-sm rounded-3" id="suratPengantar" rows="3" placeholder="Paragraf pembuka surat pengantar..."></textarea>
+                                    </div>
+                                    <div class="mb-3">
+                                        <label class="form-label small fw-semibold">BAB I — 1. Latar Belakang</label>
                                         <textarea class="form-control form-control-sm rounded-3" id="suratPendahuluan" rows="4"></textarea>
                                     </div>
                                     <div class="mb-4">
-                                        <label class="form-label small fw-semibold">2. Maksud dan Tujuan Laporan</label>
+                                        <label class="form-label small fw-semibold">BAB I — 2. Maksud dan Tujuan Laporan</label>
                                         <textarea class="form-control form-control-sm rounded-3" id="suratTujuanLaporan" rows="3"></textarea>
                                     </div>
 
@@ -950,6 +956,107 @@
                                     <i class="fas fa-circle-info me-1"></i> Pastikan identitas Kepala Sekolah & Koordinator Sarpras pada menu <strong>Pengaturan</strong> sudah sesuai sebelum mencetak.
                                 </div>
                             </div>
+                        </div>
+                    </div>
+                </div>
+
+                <!-- 5C. PROGRAM KERJA SARPRAS -->
+                <div id="page-program-kerja" class="page-content hidden fade-in">
+                    <div class="d-flex flex-wrap justify-content-between align-items-center mb-3 gap-2">
+                        <div>
+                            <h4 class="fw-bold mb-0"><i class="fas fa-clipboard-check me-2 text-primary"></i> Program Kerja Sarpras <span class="badge bg-info text-dark ms-1 badge-unit-indicator">UNIT SD</span></h4>
+                            <small class="text-muted">Perencanaan, jadwal pelaksanaan, anggaran, dan monitoring progres program kerja sarana prasarana</small>
+                        </div>
+                        <div class="d-flex gap-2">
+                            <button class="btn btn-success btn-sm px-3 py-2 fw-semibold rounded-3" onclick="cetakProgramKerjaPDF()">
+                                <i class="fas fa-file-pdf me-1"></i> Cetak PDF
+                            </button>
+                            <button class="btn btn-primary btn-sm px-3 py-2 fw-semibold rounded-3" onclick="siapkanTambahProker()">
+                                <i class="fas fa-plus me-1"></i> Tambah Program Kerja
+                            </button>
+                        </div>
+                    </div>
+
+                    <div class="row g-3 mb-3">
+                        <div class="col-md-3 col-6">
+                            <div class="glass-panel p-3 d-flex align-items-center justify-content-between">
+                                <div>
+                                    <span class="text-muted small fw-semibold">Total Program</span>
+                                    <h3 class="fw-bold mb-0 text-primary" id="statProkerTotal">0</h3>
+                                </div>
+                                <i class="fas fa-list-check fa-2x text-primary opacity-75"></i>
+                            </div>
+                        </div>
+                        <div class="col-md-3 col-6">
+                            <div class="glass-panel p-3 d-flex align-items-center justify-content-between">
+                                <div>
+                                    <span class="text-muted small fw-semibold">Direncanakan</span>
+                                    <h3 class="fw-bold mb-0 text-secondary" id="statProkerRencana">0</h3>
+                                </div>
+                                <i class="fas fa-calendar-alt fa-2x text-secondary opacity-75"></i>
+                            </div>
+                        </div>
+                        <div class="col-md-3 col-6">
+                            <div class="glass-panel p-3 d-flex align-items-center justify-content-between">
+                                <div>
+                                    <span class="text-muted small fw-semibold">Berjalan</span>
+                                    <h3 class="fw-bold mb-0 text-warning" id="statProkerProses">0</h3>
+                                </div>
+                                <i class="fas fa-spinner fa-2x text-warning opacity-75"></i>
+                            </div>
+                        </div>
+                        <div class="col-md-3 col-6">
+                            <div class="glass-panel p-3 d-flex align-items-center justify-content-between">
+                                <div>
+                                    <span class="text-muted small fw-semibold">Selesai</span>
+                                    <h3 class="fw-bold mb-0 text-success" id="statProkerSelesai">0</h3>
+                                </div>
+                                <i class="fas fa-check-circle fa-2x text-success opacity-75"></i>
+                            </div>
+                        </div>
+                    </div>
+
+                    <div class="glass-panel p-3 mb-3">
+                        <div class="row g-2 align-items-end">
+                            <div class="col-md-6">
+                                <label class="form-label small fw-semibold mb-1">Cari Program Kerja</label>
+                                <input type="text" class="form-control form-control-sm rounded-3" id="filterCariProker" placeholder="Nama program, penanggung jawab, atau target..." oninput="renderTabelProker()">
+                            </div>
+                            <div class="col-md-4">
+                                <label class="form-label small fw-semibold mb-1">Filter Status</label>
+                                <select class="form-select form-select-sm rounded-3" id="filterStatusProker" onchange="renderTabelProker()">
+                                    <option value="semua">Semua Status</option>
+                                    <option value="Direncanakan">Direncanakan</option>
+                                    <option value="Sedang Berjalan">Sedang Berjalan</option>
+                                    <option value="Selesai">Selesai</option>
+                                    <option value="Ditunda">Ditunda</option>
+                                </select>
+                            </div>
+                            <div class="col-md-2">
+                                <button class="btn btn-outline-secondary btn-sm w-100 rounded-3" onclick="document.getElementById('filterCariProker').value=''; document.getElementById('filterStatusProker').value='semua'; renderTabelProker();">
+                                    <i class="fas fa-rotate-left"></i> Reset
+                                </button>
+                            </div>
+                        </div>
+                    </div>
+
+                    <div class="glass-panel p-4">
+                        <div class="table-responsive">
+                            <table class="table table-glass table-hover align-middle">
+                                <thead>
+                                    <tr>
+                                        <th style="width: 50px;">No</th>
+                                        <th>Nama Program Kerja</th>
+                                        <th>Target / Sasaran</th>
+                                        <th>Jadwal</th>
+                                        <th>Penanggung Jawab</th>
+                                        <th>Estimasi Biaya</th>
+                                        <th>Status</th>
+                                        <th style="width: 110px;">Aksi</th>
+                                    </tr>
+                                </thead>
+                                <tbody id="tableDataProker"></tbody>
+                            </table>
                         </div>
                     </div>
                 </div>
@@ -1468,6 +1575,62 @@
         </div>
     </div>
 
+    <!-- Modal Tambah/Edit Program Kerja Sarpras -->
+    <div class="modal fade" id="modalProker" tabindex="-1">
+        <div class="modal-dialog modal-lg modal-dialog-centered">
+            <div class="modal-content glass-panel">
+                <div class="modal-header border-0">
+                    <h5 class="modal-title fw-bold" id="modalProkerTitle">Tambah Program Kerja Sarpras</h5>
+                    <button type="button" class="btn-close" data-bs-dismiss="modal"></button>
+                </div>
+                <div class="modal-body">
+                    <form id="formProker">
+                        <input type="hidden" id="originalIdProker">
+                        <div class="row g-3">
+                            <div class="col-md-8">
+                                <label class="form-label small fw-semibold">Nama Program Kerja <span class="text-danger">*</span></label>
+                                <input type="text" class="form-control rounded-3" id="inputProkerNama" required placeholder="Contoh: Perawatan AC & Kipas Angin Kelas">
+                            </div>
+                            <div class="col-md-4">
+                                <label class="form-label small fw-semibold">Status Pelaksanaan</label>
+                                <select class="form-select rounded-3" id="inputProkerStatus">
+                                    <option value="Direncanakan">Direncanakan</option>
+                                    <option value="Sedang Berjalan">Sedang Berjalan</option>
+                                    <option value="Selesai">Selesai</option>
+                                    <option value="Ditunda">Ditunda</option>
+                                </select>
+                            </div>
+                            <div class="col-md-6">
+                                <label class="form-label small fw-semibold">Target / Sasaran <span class="text-danger">*</span></label>
+                                <input type="text" class="form-control rounded-3" id="inputProkerTarget" required placeholder="Contoh: Seluruh ruang kelas & kantor guru">
+                            </div>
+                            <div class="col-md-6">
+                                <label class="form-label small fw-semibold">Waktu / Jadwal Pelaksanaan</label>
+                                <input type="text" class="form-control rounded-3" id="inputProkerJadwal" placeholder="Contoh: Januari - Maret 2026">
+                            </div>
+                            <div class="col-md-6">
+                                <label class="form-label small fw-semibold">Penanggung Jawab</label>
+                                <input type="text" class="form-control rounded-3" id="inputProkerPJ" placeholder="Contoh: Koordinator Sarpras">
+                            </div>
+                            <div class="col-md-6">
+                                <label class="form-label small fw-semibold">Estimasi Anggaran (Rp)</label>
+                                <input type="number" class="form-control rounded-3" id="inputProkerBiaya" placeholder="Contoh: 2500000">
+                            </div>
+                            <div class="col-12">
+                                <label class="form-label small fw-semibold">Keterangan / Uraian Kegiatan</label>
+                                <textarea class="form-control rounded-3" id="inputProkerKeterangan" rows="3" placeholder="Rincian pelaksanaan atau catatan progres..."></textarea>
+                            </div>
+                        </div>
+                    </form>
+                </div>
+                <div class="modal-footer border-0">
+                    <button type="button" class="btn btn-secondary rounded-3" data-bs-dismiss="modal">Batal</button>
+                    <button type="button" class="btn btn-primary rounded-3 px-4" onclick="simpanProker()">Simpan Program</button>
+                </div>
+            </div>
+        </div>
+    </div>
+
     <!-- Canvas Tersembunyi untuk Barcode -->
     <canvas id="barcodeCanvas" style="display:none;"></canvas>
 
@@ -1537,6 +1700,11 @@
                     { id: "SD-BRG-010", unit: "SD", nama: "Rak Buku Perpustakaan", merk: "Informa", ukuran: "100x40x180 cm", bahan: "Besi & Kayu", jumlah: "4", harga: 950000, tglBeli: "2024-06-20", ruang: "Perpustakaan SD", kodeLokasi: "SD-003", kategori: "Furnitur", kondisi: "Baik", keterangan: "4 tingkat penyimpanan", status: "Tersedia", tgl: "11-Okt-2026", foto: "https://placehold.co/400x300/059669/ffffff?text=Rak+Buku" }
                 ],
                 peminjaman: [],
+                proker: [
+                    { id: "SD-PRK-001", unit: "SD", nama: "Inventarisasi & Labeling Aset Semesteran", target: "Seluruh ruang kelas & kantor guru SD", jadwal: "Januari 2026", pj: "Koordinator Sarpras", biaya: 500000, status: "Sedang Berjalan", keterangan: "Pendataan ulang kode lokasi dan stiker inventaris barang." },
+                    { id: "SD-PRK-002", unit: "SD", nama: "Servis & Cuci AC Rutin", target: "Kantor Guru & Ruang Kelas Ber-AC", jadwal: "Maret 2026", pj: "Ahmad Yani, S.Pd", biaya: 1800000, status: "Direncanakan", keterangan: "Perawatan berkala setiap 3 bulan sekali." },
+                    { id: "SD-PRK-003", unit: "SD", nama: "Pengadaan Meja & Kursi Siswa Baru", target: "Ruang Kelas 1A & 2A", jadwal: "Juni 2026", pj: "Kepala Sekolah & Sarpras", biaya: 12000000, status: "Direncanakan", keterangan: "Persiapan tahun ajaran baru." }
+                ],
                 log: [
                     { id: "LOG-SD-1", tgl: "11-Okt-2026", aktivitas: "Sistem Inventaris Unit SD siap digunakan", user: "system" }
                 ]
@@ -1578,6 +1746,10 @@
                     { id: "SMP-BRG-010", unit: "SMP", nama: "Rak Buku Perpustakaan SMP", merk: "Informa", ukuran: "120x40x190 cm", bahan: "Besi & Kayu", jumlah: "5", harga: 1100000, tglBeli: "2024-08-12", ruang: "Perpustakaan SMP", kodeLokasi: "SMP-R05", kategori: "Furnitur", kondisi: "Baik", keterangan: "Koleksi buku pelajaran", status: "Tersedia", tgl: "11-Okt-2026", foto: "https://placehold.co/400x300/059669/ffffff?text=Rak+Buku+SMP" }
                 ],
                 peminjaman: [],
+                proker: [
+                    { id: "SMP-PRK-001", unit: "SMP", nama: "Perawatan Komputer Laboratorium", target: "25 Unit PC Lab Komputer SMP", jadwal: "Februari 2026", pj: "Dedi Kurniawan, S.Kom", biaya: 2500000, status: "Direncanakan", keterangan: "Pembersihan hardware dan pembaruan perangkat lunak." },
+                    { id: "SMP-PRK-002", unit: "SMP", nama: "Kalibrasi & Pemeriksaan Alat Lab IPA", target: "10 Unit Mikroskop & Alat Praktikum", jadwal: "April 2026", pj: "Koordinator Lab IPA", biaya: 1200000, status: "Direncanakan", keterangan: "Pengecekan kelayakan lensa dan perlengkapan praktikum." }
+                ],
                 log: [
                     { id: "LOG-SMP-1", tgl: "11-Okt-2026", aktivitas: "Sistem Inventaris Unit SMP siap digunakan", user: "system" }
                 ]
@@ -1963,6 +2135,35 @@
                             res.message = `Konfigurasi Unit ${currentUnit} berhasil disimpan ke Firebase Firestore!`;
                             break;
                         }
+                        case 'getProker': {
+                            const snap = await getDocs(getPublicCollection('inv_proker'));
+                            res.data = snap.docs
+                                .map(d => d.data())
+                                .filter(item => !item.unit || item.unit === currentUnit)
+                                .sort((a, b) => String(a.id).localeCompare(String(b.id)));
+                            break;
+                        }
+                        case 'addProker': {
+                            const prokerId = `${currentUnit}-PRK-${Date.now().toString().slice(-5)}`;
+                            const item = { id: prokerId, unit: currentUnit, ...payload };
+                            await setDoc(getPublicDoc('inv_proker', prokerId), item);
+                            await writeFirestoreLog(`Menambah program kerja: ${item.nama}`, currentUser.username);
+                            res.message = 'Program kerja berhasil disimpan ke Firebase Firestore!';
+                            break;
+                        }
+                        case 'editProker': {
+                            const item = { id: payload.id, unit: currentUnit, ...payload };
+                            await setDoc(getPublicDoc('inv_proker', payload.id), item);
+                            await writeFirestoreLog(`Memperbarui program kerja: ${item.nama}`, currentUser.username);
+                            res.message = 'Perubahan program kerja berhasil disimpan!';
+                            break;
+                        }
+                        case 'deleteProker': {
+                            await deleteDoc(getPublicDoc('inv_proker', payload.id));
+                            await writeFirestoreLog(`Menghapus program kerja: ${payload.id}`, currentUser.username);
+                            res.message = 'Program kerja berhasil dihapus!';
+                            break;
+                        }
                         default:
                             throw new Error('Perintah tidak dikenali.');
                     }
@@ -2161,6 +2362,34 @@
                                 res.message = 'Konfigurasi sekolah berhasil disimpan!';
                                 break;
                             }
+                            case 'getProker': {
+                                res.data = db.proker || [];
+                                break;
+                            }
+                            case 'addProker': {
+                                if (!db.proker) db.proker = [];
+                                const prokerId = `${currentUnit}-PRK-${Date.now().toString().slice(-5)}`;
+                                db.proker.push({ id: prokerId, unit: currentUnit, ...payload });
+                                db.log.unshift({ tgl: formatTanggalIndo(), aktivitas: `Menambah program kerja: ${payload.nama}`, user: currentUser.username });
+                                res.message = 'Program kerja berhasil ditambahkan!';
+                                break;
+                            }
+                            case 'editProker': {
+                                if (!db.proker) db.proker = [];
+                                const idx = db.proker.findIndex(p => p.id === payload.id);
+                                if (idx === -1) throw new Error('Program kerja tidak ditemukan.');
+                                db.proker[idx] = { ...db.proker[idx], ...payload };
+                                db.log.unshift({ tgl: formatTanggalIndo(), aktivitas: `Memperbarui program kerja: ${payload.nama}`, user: currentUser.username });
+                                res.message = 'Program kerja berhasil diperbarui!';
+                                break;
+                            }
+                            case 'deleteProker': {
+                                if (!db.proker) db.proker = [];
+                                const idx = db.proker.findIndex(p => p.id === payload.id);
+                                if (idx !== -1) db.proker.splice(idx, 1);
+                                res.message = 'Program kerja berhasil dihapus!';
+                                break;
+                            }
                             default:
                                 throw new Error('Perintah tidak dikenali.');
                         }
@@ -2183,6 +2412,7 @@
         let rawBarangList = [];
         let currentFilteredBarangList = [];
         let listTransaksiPeminjaman = [];
+        let listProgramKerja = [];
 
         document.addEventListener('DOMContentLoaded', () => {
             window.bsModals = {
@@ -2190,6 +2420,7 @@
                 modalRuang: new bootstrap.Modal(document.getElementById('modalRuang')),
                 modalPinjamBarang: new bootstrap.Modal(document.getElementById('modalPinjamBarang')),
                 modalKembalikanBarang: new bootstrap.Modal(document.getElementById('modalKembalikanBarang')),
+                modalProker: new bootstrap.Modal(document.getElementById('modalProker')),
                 modalAlert: new bootstrap.Modal(document.getElementById('modalAlert')),
                 modalConfirm: new bootstrap.Modal(document.getElementById('modalConfirm'))
             };
@@ -2294,6 +2525,7 @@
             currentFilteredBarangList = [];
             cachedRuangList = [];
             listTransaksiPeminjaman = [];
+            listProgramKerja = [];
             daftarFotoPemeliharaan = [];
             if (typeof renderPreviewFotoPemeliharaan === 'function') renderPreviewFotoPemeliharaan();
             const elPendahuluan = document.getElementById('suratPendahuluan');
@@ -2399,6 +2631,7 @@
             else if (page === 'peminjaman') await loadDataPeminjaman();
             else if (page === 'laporan') await populateLaporanRuangSelect();
             else if (page === 'surat-laporan') await siapkanHalamanSuratLaporan();
+            else if (page === 'program-kerja') await loadDataProker();
             else if (page === 'admin' && currentUser.role === 'admin') await loadAdminData();
         }
 
@@ -3059,6 +3292,182 @@
             }
         }
         window.prosesSimpanPengembalian = prosesSimpanPengembalian;
+
+        // =====================================================================
+        // 7B. PROGRAM KERJA SARPRAS
+        // =====================================================================
+        async function loadDataProker() {
+            const res = await apiRequest('getProker');
+            if (res.status === 'success') {
+                listProgramKerja = res.data || [];
+                renderTabelProker();
+            }
+        }
+
+        function renderTabelProker() {
+            const keyword = (document.getElementById('filterCariProker')?.value || '').toLowerCase().trim();
+            const statusFilter = document.getElementById('filterStatusProker')?.value || 'semua';
+
+            document.getElementById('statProkerTotal').textContent = listProgramKerja.length;
+            document.getElementById('statProkerRencana').textContent = listProgramKerja.filter(p => p.status === 'Direncanakan').length;
+            document.getElementById('statProkerProses').textContent = listProgramKerja.filter(p => p.status === 'Sedang Berjalan').length;
+            document.getElementById('statProkerSelesai').textContent = listProgramKerja.filter(p => p.status === 'Selesai').length;
+
+            const filtered = listProgramKerja.filter(p => {
+                const matchKey = !keyword ||
+                    (p.nama && p.nama.toLowerCase().includes(keyword)) ||
+                    (p.target && p.target.toLowerCase().includes(keyword)) ||
+                    (p.pj && p.pj.toLowerCase().includes(keyword));
+                return matchKey && (statusFilter === 'semua' || p.status === statusFilter);
+            });
+
+            const tbody = document.getElementById('tableDataProker');
+            tbody.innerHTML = '';
+
+            if (filtered.length === 0) {
+                tbody.innerHTML = `<tr><td colspan="8" class="text-center py-4 text-muted">Belum ada program kerja sarpras yang sesuai.</td></tr>`;
+                return;
+            }
+
+            filtered.forEach((p, idx) => {
+                let badgeClass = 'bg-secondary';
+                if (p.status === 'Sedang Berjalan') badgeClass = 'bg-warning text-dark';
+                else if (p.status === 'Selesai') badgeClass = 'bg-success';
+                else if (p.status === 'Ditunda') badgeClass = 'bg-danger';
+
+                const biayaFmt = Number(p.biaya) > 0
+                    ? new Intl.NumberFormat('id-ID', { style: 'currency', currency: 'IDR', maximumFractionDigits: 0 }).format(p.biaya)
+                    : '-';
+
+                tbody.innerHTML += `
+                    <tr>
+                        <td class="text-center fw-bold">${idx + 1}</td>
+                        <td><strong>${p.nama}</strong><div class="small text-muted">${p.keterangan || ''}</div></td>
+                        <td>${p.target || '-'}</td>
+                        <td>${p.jadwal || '-'}</td>
+                        <td>${p.pj || '-'}</td>
+                        <td class="text-end">${biayaFmt}</td>
+                        <td><span class="badge ${badgeClass}">${p.status}</span></td>
+                        <td class="text-nowrap">
+                            <button class="btn btn-sm btn-outline-warning me-1" onclick="siapkanEditProker('${p.id}')" title="Edit"><i class="fas fa-edit"></i></button>
+                            <button class="btn btn-sm btn-outline-danger" onclick="hapusProker('${p.id}')" title="Hapus"><i class="fas fa-trash"></i></button>
+                        </td>
+                    </tr>
+                `;
+            });
+        }
+        window.renderTabelProker = renderTabelProker;
+
+        function siapkanTambahProker() {
+            document.getElementById('formProker').reset();
+            document.getElementById('originalIdProker').value = '';
+            document.getElementById('inputProkerStatus').value = 'Direncanakan';
+            document.getElementById('modalProkerTitle').textContent = `Tambah Program Kerja Sarpras (Unit ${currentUnit})`;
+            window.bsModals.modalProker.show();
+        }
+        window.siapkanTambahProker = siapkanTambahProker;
+
+        function siapkanEditProker(id) {
+            const p = listProgramKerja.find(item => item.id === id);
+            if (!p) return;
+            document.getElementById('originalIdProker').value = p.id;
+            document.getElementById('inputProkerNama').value = p.nama || '';
+            document.getElementById('inputProkerStatus').value = p.status || 'Direncanakan';
+            document.getElementById('inputProkerTarget').value = p.target || '';
+            document.getElementById('inputProkerJadwal').value = p.jadwal || '';
+            document.getElementById('inputProkerPJ').value = p.pj || '';
+            document.getElementById('inputProkerBiaya').value = p.biaya || '';
+            document.getElementById('inputProkerKeterangan').value = p.keterangan || '';
+            document.getElementById('modalProkerTitle').textContent = 'Edit Program Kerja Sarpras';
+            window.bsModals.modalProker.show();
+        }
+        window.siapkanEditProker = siapkanEditProker;
+
+        async function simpanProker() {
+            const id = document.getElementById('originalIdProker').value;
+            const nama = document.getElementById('inputProkerNama').value.trim();
+            const target = document.getElementById('inputProkerTarget').value.trim();
+            if (!nama || !target) return customAlert('Nama Program Kerja dan Target wajib diisi!');
+
+            const payload = {
+                nama,
+                target,
+                jadwal: document.getElementById('inputProkerJadwal').value.trim(),
+                pj: document.getElementById('inputProkerPJ').value.trim(),
+                biaya: Number(document.getElementById('inputProkerBiaya').value) || 0,
+                status: document.getElementById('inputProkerStatus').value,
+                keterangan: document.getElementById('inputProkerKeterangan').value.trim()
+            };
+            if (id) payload.id = id;
+
+            const res = await apiRequest(id ? 'editProker' : 'addProker', payload);
+            if (res.status === 'success') {
+                window.bsModals.modalProker.hide();
+                customAlert(res.message);
+                await loadDataProker();
+                await loadDashboard();
+            } else {
+                customAlert(res.message);
+            }
+        }
+        window.simpanProker = simpanProker;
+
+        function hapusProker(id) {
+            customConfirm('Hapus program kerja sarpras ini?', async () => {
+                const res = await apiRequest('deleteProker', { id });
+                if (res.status === 'success') {
+                    customAlert(res.message);
+                    await loadDataProker();
+                } else {
+                    customAlert(res.message);
+                }
+            });
+        }
+        window.hapusProker = hapusProker;
+
+        function cetakProgramKerjaPDF() {
+            if (!listProgramKerja || listProgramKerja.length === 0) {
+                return customAlert('Belum ada data program kerja untuk dicetak.');
+            }
+            const { jsPDF } = window.jspdf;
+            const doc = new jsPDF({ orientation: 'landscape', unit: 'mm', format: 'a4' });
+            const pageWidth = doc.internal.pageSize.getWidth();
+
+            createKopSurat(doc);
+            doc.setFont("helvetica", "bold");
+            doc.setFontSize(12);
+            doc.text(`PROGRAM KERJA SARANA DAN PRASARANA (${(appConfig.sekolah || 'SDIT GUNUNG JATI').toUpperCase()})`, pageWidth / 2, 46, { align: "center" });
+
+            const rows = listProgramKerja.map((p, idx) => [
+                idx + 1,
+                p.nama,
+                p.target || '-',
+                p.jadwal || '-',
+                p.pj || '-',
+                Number(p.biaya) > 0 ? new Intl.NumberFormat('id-ID', { style: 'currency', currency: 'IDR', maximumFractionDigits: 0 }).format(p.biaya) : '-',
+                p.status,
+                p.keterangan || '-'
+            ]);
+
+            doc.autoTable({
+                startY: 52,
+                head: [['No', 'Nama Program Kerja', 'Target / Sasaran', 'Jadwal', 'Penanggung Jawab', 'Estimasi Biaya', 'Status', 'Keterangan']],
+                body: rows,
+                theme: 'grid',
+                margin: { left: 15, right: 15 },
+                headStyles: { fillColor: [37, 99, 235], fontSize: 8.5, halign: 'center' },
+                bodyStyles: { fontSize: 8, textColor: [15, 23, 42] },
+                columnStyles: {
+                    0: { halign: 'center', cellWidth: 10 },
+                    5: { halign: 'right', cellWidth: 28 },
+                    6: { halign: 'center', cellWidth: 24 }
+                }
+            });
+
+            createSignature(doc, (doc.lastAutoTable.finalY || 60) + 12);
+            doc.save(`Program_Kerja_Sarpras_${currentUnit}_${new Date().getFullYear()}.pdf`);
+        }
+        window.cetakProgramKerjaPDF = cetakProgramKerjaPDF;
 
         async function loadAdminData() {
             const res = await apiRequest('getUsers');
@@ -3744,6 +4153,12 @@
             document.getElementById('suratPerihal').value = `Laporan Kondisi dan Inventarisasi Sarana Prasarana ${namaSekolah}`;
             document.getElementById('suratTujuan').value = 'Ketua Yayasan Pendidikan Islam Gunung Jati';
 
+            const elPengantar = document.getElementById('suratPengantar');
+            if (elPengantar) {
+                elPengantar.value =
+                    `Dengan hormat, bersama surat ini kami sampaikan Laporan Kondisi dan Inventarisasi Sarana Prasarana ${namaSekolah} periode ${document.getElementById('suratPeriode').value} sebagai bahan evaluasi dan pertanggungjawaban pengelolaan aset sekolah. Rincian lengkap laporan kami sajikan pada halaman berikutnya mulai dari BAB I hingga Penutup.`;
+            }
+
             document.getElementById('suratPendahuluan').value =
                 `Puji syukur ke hadirat Allah SWT atas segala limpahan rahmat dan karunia-Nya sehingga kegiatan pengelolaan, pemeliharaan, serta pendataan sarana dan prasarana pendidikan di ${namaSekolah} dapat berjalan dengan tertib dan lancar.\n\n` +
                 `Sarana dan prasarana merupakan komponen penunjang utama dalam terselenggaranya proses kegiatan belajar mengajar (KBM) yang efektif, aman, dan nyaman. Oleh karena itu, diperlukan pencatatan aset secara berkala guna memantau ketersediaan, kelayakan fungsi, serta kebutuhan pengembangan fasilitas sekolah.`;
@@ -3897,6 +4312,7 @@
             const periode = document.getElementById('suratPeriode').value.trim() || '-';
             const perihal = document.getElementById('suratPerihal').value.trim() || 'Laporan Sarana dan Prasarana';
             const tujuan = document.getElementById('suratTujuan').value.trim() || 'Ketua Yayasan';
+            const pengantar = (document.getElementById('suratPengantar')?.value || '').trim();
             const pendahuluan = document.getElementById('suratPendahuluan').value.trim();
             const tujuanLap = document.getElementById('suratTujuanLaporan').value.trim();
             const narasiKondisi = document.getElementById('suratNarasiKondisi').value.trim();
@@ -3979,12 +4395,23 @@
 
             writeParagraph("Assalamu'alaikum Warahmatullahi Wabarakatuh,", 10.5, true);
 
+            // Pendahuluan / Pengantar Surat pada Halaman 1
+            if (pengantar) {
+                writeParagraph(pengantar, 10.5, false);
+            }
+            writeParagraph("Demikian pengantar laporan ini kami sampaikan. Atas perhatian dan arahan Bapak/Ibu, kami ucapkan terima kasih.", 10.5, false);
+            writeParagraph("Wassalamu'alaikum Warahmatullahi Wabarakatuh.", 10.5, true);
+
+            // Pindah ke Halaman 2 untuk Isi Laporan Utama (BAB I)
+            doc.addPage();
+            y = 22;
+
             // 3. BAB I: PENDAHULUAN
             checkPageBreak(18);
             doc.setFont("helvetica", "bold");
-            doc.setFontSize(11);
-            doc.text("BAB I. PENDAHULUAN", marginLeft, y);
-            y += 6;
+            doc.setFontSize(12);
+            doc.text("BAB I. PENDAHULUAN", pageWidth / 2, y, { align: "center" });
+            y += 8;
 
             writeParagraph("A. Latar Belakang", 10.5, true);
             writeParagraph(pendahuluan, 10.5, false);
@@ -4493,6 +4920,7 @@
             const periode = document.getElementById('suratPeriode').value.trim() || '-';
             const perihal = document.getElementById('suratPerihal').value.trim() || 'Laporan Sarana dan Prasarana';
             const tujuan = document.getElementById('suratTujuan').value.trim() || 'Ketua Yayasan';
+            const pengantar = (document.getElementById('suratPengantar')?.value || '').trim();
             const pendahuluan = document.getElementById('suratPendahuluan').value.trim();
             const tujuanLap = document.getElementById('suratTujuanLaporan').value.trim();
             const narasiKondisi = document.getElementById('suratNarasiKondisi').value.trim();
@@ -4504,7 +4932,7 @@
             const listBarang = resBarang.data || [];
             const listRuang = resRuang.data || [];
 
-            const { Document, Packer, Paragraph, TextRun, Table, TableRow, TableCell, WidthType, AlignmentType, BorderStyle } = docxLib;
+            const { Document, Packer, Paragraph, TextRun, Table, TableRow, TableCell, WidthType, AlignmentType, BorderStyle, PageBreak } = docxLib;
             const todayIndo = new Date().toLocaleDateString('id-ID', { day: '2-digit', month: 'long', year: 'numeric' });
 
             const multiLineParagraphs = (rawText, size = 21) => {
@@ -4546,7 +4974,15 @@
                 new Paragraph({ spacing: { after: 180 }, children: [new TextRun({ text: 'Di Tempat', size: 21 })] }),
                 new Paragraph({ spacing: { after: 140 }, children: [new TextRun({ text: "Assalamu'alaikum Warahmatullahi Wabarakatuh,", bold: true, size: 21 })] }),
 
-                new Paragraph({ spacing: { before: 120, after: 80 }, children: [new TextRun({ text: 'BAB I. PENDAHULUAN', bold: true, size: 23 })] }),
+                // Pengantar Surat pada Halaman 1 (Terpisah dari BAB I)
+                ...multiLineParagraphs(pengantar),
+                new Paragraph({ spacing: { before: 80, after: 120 }, children: [new TextRun({ text: 'Demikian pengantar laporan ini kami sampaikan. Atas perhatian dan arahan Bapak/Ibu, kami ucapkan terima kasih.', size: 21 })] }),
+                new Paragraph({ spacing: { after: 120 }, children: [new TextRun({ text: "Wassalamu'alaikum Warahmatullahi Wabarakatuh.", bold: true, size: 21 })] }),
+
+                // Pemisah Halaman ke BAB I
+                new Paragraph({ children: [new PageBreak()] }),
+
+                new Paragraph({ alignment: AlignmentType.CENTER, spacing: { before: 120, after: 120 }, children: [new TextRun({ text: 'BAB I. PENDAHULUAN', bold: true, size: 24 })] }),
                 new Paragraph({ spacing: { after: 60 }, children: [new TextRun({ text: 'A. Latar Belakang', bold: true, size: 21 })] }),
                 ...multiLineParagraphs(pendahuluan),
                 new Paragraph({ spacing: { before: 80, after: 60 }, children: [new TextRun({ text: 'B. Maksud dan Tujuan', bold: true, size: 21 })] }),
